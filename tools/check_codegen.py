@@ -56,12 +56,12 @@ from assert_util import FAILS as fails, check  # noqa: E402
 def skipped_check(tool, what, strict_fail=True):
     """缺外部工具 → 这一条断言**没有执行**。
 
-    CI 的 ubuntu runner 没有 pdflatex，于是「tikz 片段能被 pdflatex 编译」
-    这条断言在 CI 里**从来执行不到**——跳过的事实被记进 skipped，
+    本机多半没装 pdflatex，于是「tikz 片段能被 pdflatex 编译」
+    这条断言**从来执行不到**——跳过的事实被记进 skipped，
     末尾的总结里必须写出来；
-    --strict 下（node / bash / PyYAML 这些 CI 里本来就装了的）直接算不通过。
-    strict_fail=False 的例外：pdflatex（texlive 太重，CI 装不起），
-    只在总结里写明「未执行」，不因此让作业变红。
+    --strict 下（node / bash / PyYAML 这些本地本来就装了的）直接算不通过。
+    strict_fail=False 的例外：pdflatex（texlive 太重，装不起），
+    只在总结里写明「未执行」，不因此让脚本变红。
     """
     print("· 跳过 %s（本机无 %s）" % (what, tool))
     skipped.append("%s（缺 %s）" % (what, tool))
@@ -164,7 +164,7 @@ def main():
         extras = page.evaluate("""() => {
             /* 给**没有解析器可用**的那批格式也来一份「敌意名字」样本——
                名字里带注释终止符、引号、反斜杠、括号。
-               这些格式 CI 里没有编译器可验，唯一的防线就是「生成物仍然结构完整」：
+               这些格式本机多半没有编译器可验，唯一的防线就是「生成物仍然结构完整」：
                名字要么被折进注释/字符串里，要么原样出现在注释里，
                但绝不能把代码本身拼坏（少一个引号、提前闭合一段注释、
                多出一个右括号……）。 */
@@ -287,7 +287,7 @@ def main():
             check("tikz 片段能被 pdflatex 编译", r.returncode == 0,
                   (r.stdout or "")[-300:])
     else:
-        # pdflatex 不在 CI 的依赖里（texlive 太重），所以这一条**不**在 --strict 下判失败，
+        # pdflatex 不在依赖清单里（texlive 太重），所以这一条**不**在 --strict 下判失败，
         # 但「未执行」这件事必须写进总结，不能让人以为它验过了。
         skipped_check("pdflatex", "TikZ 真编译", strict_fail=False)
 
@@ -497,7 +497,7 @@ def main():
               "got %s" % sorted(got))
 
     # ---- 敌意名字不能让生成物结构坏掉 ----
-    # 这批格式 CI 里没有编译器可验，「名字只影响注释、不影响代码」就是唯一的防线。
+    # 这批格式本机多半没有编译器可验，「名字只影响注释、不影响代码」就是唯一的防线。
     # 判据用**逐字比对**而不是数括号：名字里本来就可以有括号（它落在注释里）。
 
     # 真正要守的是：**去掉首行注释之后，敌意名字版与普通名字版的代码一字不差**——

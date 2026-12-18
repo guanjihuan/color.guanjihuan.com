@@ -13,7 +13,7 @@ YAML（工作流）只查①——那里的注释天生是长段说明，篇幅�
 
 规范全文见 DESIGN.md §2.1。要点：注释只写「为什么」，不写版本历史。
 
-只扫源码注释：assets/** 的 js/css、index.html、sw.js、tools/*.py、CI 工作流、
+只扫源码注释：assets/** 的 js/css、index.html、sw.js、tools/*.py、
 requirements.txt。data.js 是生成文件（格式由 tools/data_format.py 统一），不扫。
 
 用法：
@@ -34,8 +34,8 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
 ROOT = Path(__file__).resolve().parent.parent
 
 # 扫哪些文件：相对 ROOT 的路径
-SCAN_GLOBS = ["assets/js/*.js", "assets/css/*.css", "tools/*.py"]
-SCAN_FILES = ["index.html", "sw.js", ".github/workflows/ci.yml", "requirements.txt"]
+SCAN_GLOBS = ["assets/js/*.js", "assets/css/*.css", "tools/*.py", ".github/workflows/*.yml"]
+SCAN_FILES = ["index.html", "sw.js", "requirements.txt"]
 
 MAX_BLOCK_LINES = 6      # 块注释最多几行
 MAX_LINE_CHARS = 90      # 单行注释最多几个字
@@ -349,7 +349,7 @@ const a = 1;
         # YAML 注释单独喂一份：工作流文件在 .github/workflows/ 下
         y = Path(td) / ".github" / "workflows"
         y.mkdir(parents=True)
-        (y / "ci.yml").write_text(yaml, encoding="utf-8")
+        (y / "workflow.yml").write_text(yaml, encoding="utf-8")
         n, total = scan(td)
         if not any("版本叙事" in msg for msg in problems):
             failures.append("YAML 注释里的版本叙事：判据没报出来（扫了 %d 条注释，报了 %d 条）"

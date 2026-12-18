@@ -14,7 +14,7 @@ README 与页面上都写着「拼音可搜」，这条承诺只在三分之一�
 站点是零依赖的纯静态页，塞一个拼音库进去不值当）。
 本脚本是这条数据的一处真值：
   python tools/build_pinyin.py           # 补写 / 刷新 data.js 里的 py 字段
-  python tools/build_pinyin.py --check   # 只核对（CI 用）：缺字段或拼音不对即不通过
+  python tools/build_pinyin.py --check   # 只核对（跑全套时用）：缺字段或拼音不对即不通过
 
 拼音由 **pypinyin** 生成（与 tools/check_taxonomy.py 核对中国传统色拼音时
 用的是同一个库与同一套参数），缺它即判不通过——不静默跳过。
@@ -73,7 +73,7 @@ def entries_with_zh(data):
 
 def main():
     ap = argparse.ArgumentParser(description="给 CSS / xkcd 的中文名补拼音")
-    ap.add_argument("--check", action="store_true", help="只核对，不写文件（CI 用）")
+    ap.add_argument("--check", action="store_true", help="只核对，不写文件（跑全套时用）")
     args = ap.parse_args()
 
     lib = load_pypinyin()

@@ -19,7 +19,7 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
 # 色相/彩度换算复用 check_hue_families 的实现（与站点 JS 的 Oklab 换算同一套），
 # 免得这里另抄一份近似公式——两份公式漂移，判据就会在两边得出不同结论。
 
-# sRGB 色彩数学（hex→rgb / 传输函数 / 亮度 / 对比度）与 check_ui_cvd.py 共用一份，
+# sRGB 色彩数学（hex→rgb / 传输函数 / 亮度 / 对比度）与 check_vision.py 共用一份，
 # 同样是「同一件事只有一处真值」：两个脚本量的就是同一批 token。
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import check_hue_families as chf  # noqa: E402
@@ -37,7 +37,7 @@ js_text.selftest()
 
 # ---------- 色彩数学 ----------
 # hex2rgb / srgb2lin / lum / contrast / oklch_to_rgb 见 tools/color_math.py
-# （与 check_ui_cvd.py 共用同一份——两份公式漂移，判据就会在两边得出不同结论）。
+# （与 check_vision.py 共用同一份——两份公式漂移，判据就会在两边得出不同结论）。
 
 # 先剥掉注释再解析：注释里也有花括号和选择器文字，
 # 不剥的话块匹配会整体错位（@media 前面的注释会让 startswith('@media') 失效），

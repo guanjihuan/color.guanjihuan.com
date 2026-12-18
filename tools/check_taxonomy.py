@@ -126,7 +126,7 @@ def check_pinyin(data, problems, strict=False):
     if not HAVE_PINYIN:
         print("（未安装 pypinyin，跳过拼音核对）")
         # 缺依赖 = 这一整段没做。默认只提示；--strict 下算不通过
-        # （CI 里必须有人守这一段，否则 pypinyin 一装不上就无声消失）。
+        # （跑全套时得有人守这一段，否则 pypinyin 一装不上就无声消失）。
         if strict:
             problems.append("未安装 pypinyin：拼音核对未执行（--strict 下视为不通过）")
         return
@@ -650,8 +650,8 @@ def site_tones(pals, strict: bool = False):
     """用 Node 跑站点真实的 toneOf()，返回 {色板名: 分档}。
 
     strict=True 时取不到站点实现（缺 node / 跑挂）**视为不通过**：
-    默认行为是「跳过逐条比对」并照常报「全部通过」——在 CI 里那等于
-    250 张色板的分档一次都没验，作业照样绿灯。"""
+    默认行为是「跳过逐条比对」并照常报「全部通过」——本地跑那等于
+    250 张色板的分档一次都没验，脚本照样绿。"""
     tmp_js = os.path.join(ROOT, ".tmp_tone_check.js")
     tmp_json = os.path.join(ROOT, ".tmp_tone_check.json")
     try:
@@ -1144,7 +1144,7 @@ def check_doc_palette_numbers(data, problems):
 def main():
     # --strict：缺依赖 / 缺文件 / 语料为空 一律算不通过——
     # 没有它，pypinyin 没装、tokens.css 改名、色盲校准样本对不上名
-    # 都会静默跳过照样绿（CI 里靠「记得装 pypinyin」兜着不可靠）。
+    # 都会静默跳过照样绿（靠「记得装 pypinyin」兜着不可靠）。
     strict = "--strict" in sys.argv
     data, _ = data_format.load(open(os.path.join(ROOT, "data.js"), encoding="utf-8").read())
     problems = []

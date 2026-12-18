@@ -3,3 +3,10 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+
+# 截图存档（tools/shot_responsive.py 的输出，只是给人看的，不进版本库）
+.shots/
+
+# 回归测试的临时页面（tools/smoke_test_regression.py 逐个删元素试页面；
+# Windows 上文件锁偶发残留，测试自己会提示「可手工删掉」——别进版本库）
+.tmp_missing_*.html

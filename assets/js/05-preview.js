@@ -43,24 +43,33 @@ function revealCaseChart() {
   const cb = $('#codeBody');
   if (cb) cb.scrollTop = 0;
 }
-/* 当前预览的主图类型：用户显式选过的类型 > 形态默认 > 折线 */
+/* 当前预览的主图类型：**只由用户决定**（用户选过就用他选的，否则默认折线）。
+   按内容推导（色板自带 demo 图型 / 明度阶→柱状 / 色阶→热图）会让「图表类型」这个
+   **控件**的选中态跟着配色自己跳：点一张自带 demo:'bar' 的色板，图型条自己从
+   「折线」变成「柱状」——用户没碰它，控件却自己改了状态。
+   控件的选中态只能因用户操作而变；配色自带的推荐图型降级成面板里的一行提示
+   （见 demoTypeOf / #demoHint）：建议归建议，要不要用由用户点。 */
 function previewCharts(pv) {
-  /* demo（默认主图类型）要去**统一索引**里取，不能只看 DATA.curated：curated 只有
-     29 套策展色板，PAL_INDEX 里声明 demo:'bar' 的在 curated 里查不到 → 回落成 'line'，
-     声明的图形类型被静默丢掉。PAL_INDEX 由 06-palettes.js 在加载后建好。 */
+  const t = state.chartType;
+  /* 白名单校验：state.chartType 可能来自 localStorage（用户可手改），
+     不认的值一律回落折线，不能让未知图型名流进 demoSvg（画不出东西）。 */
+  const primary = (t && DEMO_TYPES.includes(t)) ? t : 'line';
+  return { primary };
+}
+/* 当前预览的**推荐**图型（只作提示，不决定主图）：
+   色板取自带的 demo 字段，明度阶柱状、色阶热图。
+   demo 要去**统一索引**里取，不能只看 DATA.curated：curated 只有 29 套策展色板，
+   PAL_INDEX 里声明 demo:'bar' 的在 curated 里查不到 → 回落成 'line'，声明的图形
+   类型被静默丢掉。PAL_INDEX 由 06-palettes.js 在加载后建好。
+   'line' 是兜底值（库里的色板大多没有真推荐），不算推荐——不提示。 */
+function demoTypeOf(pv) {
+  if (!pv) return null;
+  if (pv.kind === 'ramp') return 'bar';
+  if (pv.kind === 'cmap') return 'heatmap';
   const p = DATA.curated.find(x => x.name === pv.name) ||
     (typeof PAL_INDEX !== 'undefined' ? PAL_INDEX.find(x => x.name === pv.name) : null);
-  let primary;
-  if (state.chartType) {
-    primary = state.chartType;
-  } else if (pv.kind === 'ramp') {
-    primary = 'bar';
-  } else if (pv.kind === 'cmap') {
-    primary = 'heatmap';
-  } else {
-    primary = (p && p.demo) || 'line';
-  }
-  return { primary };
+  const d = p && p.demo;
+  return (d && d !== 'line' && DEMO_TYPES.includes(d)) ? d : null;
 }
 /* 卡片高亮：palette 形态高亮色板卡，cmap 形态高亮色阶条
    （精选页与收藏页一起同步；单色明度阶不属于任何一张卡）。 */
@@ -554,6 +563,20 @@ function updateCase() {
   });
   // 图型条是单选组（radiogroup）：roving 位置与 aria-checked 跟着选中态走
   syncRovingTabindex();
+  /* 配色自带的推荐图型：只提示，不改主图（改了就又变成「控件自己跳」）。
+     推荐与当前图型相同时不提示——没什么可建议的。当前图型不是推荐值时，
+     才给一行「推荐图型：柱状图（点击切换）」：要点才切。 */
+  const hint = $('#demoHint');
+  if (hint) {
+    const rec = demoTypeOf(pv);
+    const show = !!rec && rec !== primary;
+    hint.hidden = !show;
+    if (show) {
+      hint.textContent = '推荐图型：' + (demoLabel[rec] || rec) + '（点击切换）';
+      hint.dataset.v = rec;
+      hint.title = '当前配色推荐的图型：' + (demoLabel[rec] || rec) + '。点击即切换主图类型';
+    }
+  }
   /* 色点整段重建 → 被聚焦的那一枚 <i> 会被销毁，焦点掉回 <body>，键盘用户
      「在色点上按一下回车就丢失位置」。先记住焦点所在的那枚色值，重建后还回去。 */
   const dotFocus = (document.activeElement && document.activeElement.closest &&
@@ -788,6 +811,17 @@ bindOn('#typeToggle', 'click', e => {
   state.chartType = b.dataset.v;
   /* 写失败要说话（与收藏同一约定）：隐私模式 / 配额满时，
      用户改了主图类型、刷新后却又变回默认，界面却毫无提示。 */
+  if (!store.set('pal.chartType', state.chartType)) warnNoStorage();
+  updateCase();
+});
+/* 提示行里的「推荐图型」：点了才切——推荐是建议，不是设置。
+   走与图型条同一条路（同一个 state.chartType、同一份 localStorage、同一个
+   updateCase），所以图型条与提示行永远说同一件事，不会各说各话。 */
+bindOn('#demoHint', 'click', () => {
+  const h = $('#demoHint');
+  const v = h && h.dataset.v;
+  if (!v || !DEMO_TYPES.includes(v)) return;
+  state.chartType = v;
   if (!store.set('pal.chartType', state.chartType)) warnNoStorage();
   updateCase();
 });

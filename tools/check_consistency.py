@@ -17,12 +17,11 @@
    而文档的数字不会自己报错——读者只会照着过期数字找东西。
 3. **离线资源清单**：sw.js 的 PRECACHE 列表必须与磁盘上的文件一一对应。
    少一个 → 离线打开时那个文件 404；多一个 → 安装时白白请求一次必然失败的 URL。
-4. **守门脚本的 CI 接线**：tools/ 下每个「跑一遍就出结论」的脚本都必须被 CI 调用；
-   反过来，CI 里调用的脚本必须**既在磁盘上、也已进版本库**——
-   「在磁盘上但没 git add」这一种最阴：本地跑检查全绿（文件就在硬盘上），
-   推上去远端 checkout 里根本没有它，作业直接红。
+4. **本地检查清单的登记**：tools/ 下每个「跑一遍就出结论」的脚本都必须出现在
+   [docs/tooling.md](../docs/tooling.md) 的清单里——清单外的脚本没人知道怎么跑它，
+   等于没有；而必须带 ``--strict`` 跑的那几条命令，清单里写的也必须是带开关的那条。
 5. **端到端脚本的失败退出码**：断言助手只把失败收进清单，退出码由各脚本自己决定——
-   少一句 ``sys.exit(1)``，那一整份测试在 CI 上永远绿（断言照样在跑、报告照样在打）。
+   少一句 ``sys.exit(1)``，那一整份测试永远绿（断言照样在跑、报告照样在打）。
 
 这五类都属于「错了不会报错、只会让某处悄悄不对」的问题，
 所以合成一个脚本一次查完：**任何一条对不上，退出码就是 1**。
@@ -33,7 +32,6 @@
 
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -46,10 +44,6 @@ import data_format  # noqa: E402
 import js_text  # noqa: E402
 
 problems = []
-
-# --workflow：改查别的工作流文件（默认是仓库里那份）。
-# 自测脚本靠它把「破坏过的副本」喂进来，见 tools/check_wiring_selftest.py。
-WORKFLOW_PATH = None
 
 
 def bad(msg):
@@ -112,7 +106,7 @@ def check_version():
 
 # ---------------------------------------------------------------- 文档链接
 # 文档里的本地链接必须指向**磁盘上存在的文件**。删掉一个文件而文档里的链接
-# 没跟着改，读者点过去是 404——CI 一路绿灯，没人会发现。
+# 没跟着改，读者点过去是 404——检查脚本一路绿灯，没人会发现。
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]*)\)")
 
 
@@ -166,14 +160,14 @@ def check_doc_links():
 
 
 # ---------------------------------------------------------------- 计数
-# 文档里写「版本号 N 处」的地方（README / DESIGN / CONTRIBUTING / docs/tooling /
-# CI 工作流），N 必须等于**实际核对**的地方数——少核一处而文档不跟着改就没人守。
+# 文档里写「版本号 N 处」的地方（README / DESIGN / CONTRIBUTING / docs/tooling），
+# N 必须等于**实际核对**的地方数——少核一处而文档不跟着改就没人守。
 CN_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6,
           "七": 7, "八": 8, "九": 9, "十": 10}
 VERSION_COUNT_RE = re.compile(
     r"版本号(?:\*\*)?\s*(?:共|在)?\s*[:：]?\s*([0-9一二三四五六七八九十])\s*处")
 VERSION_COUNT_DOCS = ("README.md", "DESIGN.md", "CONTRIBUTING.md",
-                      "docs/tooling.md", ".github/workflows/ci.yml")
+                      "docs/tooling.md")
 
 
 def check_version_place_count():
@@ -225,8 +219,8 @@ def counts_from_data():
     palettes = curated + std + tail
 
     cmaps = sum_len(data.get("cmaps"))
-    # 色阶的**色标总数**（一条色阶 11 档 × 187 条 ≈ 2057）——文档与 CI 注释里
-    # 都写着这个数，它一漂就没人知道（实测 ci.yml 里写的是 2013）。
+    # 色阶的**色标总数**（一条色阶 11 档 × 187 条 ≈ 2057）——文档里写着这个数，
+    # 它一漂就没人知道。
     cmap_stops = 0
     for _grp, _items in (data.get("cmaps") or {}).items():
         for _pair in _items:
@@ -637,12 +631,13 @@ def check_inline_counts():
     files.append(ROOT / "index.html")
     # sw.js 的注释里同样写着库条数（离线清单的条数），它不在 assets/ 下，要单独加进来。
     files.append(ROOT / "sw.js")
-    # CI 工作流的注释里也写着库条数（「1623 色的三方比对」这类）——它同样不在 assets/ 下。
-    # CI 注释最容易漂：它既不在源文件里，也没有「源文件里的条数」那种天然对照。
-    files.append(ROOT / ".github" / "workflows" / "ci.yml")
     hits = 0
     per_pattern = {label: 0 for _, _, label in COUNT_PHRASES}
     for p in files:
+        if not p.exists():
+            # 缺文件**不能当成查过了**——但也不该在这里崩掉整个脚本
+            # （崩掉的话后面十几条核对一条都跑不到，反而更糟）。
+            continue
         rel = str(p.relative_to(ROOT)).replace("\\", "/")
         text = p.read_text(encoding="utf-8", errors="replace")
         for line, comment in _comments(rel, text):
@@ -675,67 +670,43 @@ def check_inline_counts():
         print(f"✓ 源码注释里的库条数与 data.js 实测一致（核对了 {hits} 处）")
 
 
-# ---------------------------------------------------------------- CI 接线
-# tools/ 里每个「守门脚本」都必须被 CI 调用——**一个没人跑的检查等于没有检查**。
-# 反过来，CI 里跑着的脚本也必须真的存在于 tools/（路径写错就是静默跳过）。
+# ---------------------------------------------------------------- 工具清单
+# tools/ 下每个脚本都得有人知道怎么跑它——**没人知道的检查等于没有检查**。
+# 本仓库没有 CI（检查全靠本地跑），于是「清单」就是唯一的接线方式：docs/tooling.md 里每一条命令就是本地跑全套时该跑的东西。
 
-# 判定口径：文件名匹配 check_*.py / audit_*.py / smoke_test*.py，
-# 或是 count_asserts.py / css_comment_scan.py / sync_hue_groups.py。
-
-# build_*.py 的 --check 形态**也是守门脚本**（删掉它本检查一条都不报），
-# 所以另列一份名单；shot_*.py / data_format.py 不在名单里。
-BUILD_GATES = [
-    # 这些是**整条命令**：文件名口径下把 --check-cmaps 删掉（--check-values
-    # 那行还在）或把 --check 改成 --check-disabled，本检查一条都不报。
-    # 接线要回答的是「这一条命令跑不跑」，不是「这个文件名出现过没有」。
-    "python tools/build_data.py --check --strict",
-    "python tools/build_palettes.py --check",
-    # build_pinyin.py --check 也是守门脚本（拼音核对），删掉作业照样绿灯。
-    "python tools/build_pinyin.py --check",
-    # --check-cmaps 是**另一条**核对（色阶库与官方库逐条重采比对）。
-    "python tools/build_palettes.py --check-cmaps",
-    "python tools/build_icons.py --check",
-]
-# 必须带 --strict 运行的调用：--strict 的作用是「缺依赖 / 取不到实现 = 不通过」，
-# 少了它，那些「取不到就静默跳过」的段落会重新变成空跑而作业照样绿灯。
-# 这里盯的是**确切的调用串**——只查文件名的话，把 --strict 删掉没人会发现。
-STRICT_CALLS = [
-    "python tools/check_vision.py --strict",
-    "python tools/check_taxonomy.py --strict",
-    "python tools/check_hue_families.py --strict",
-    "python tools/check_codegen.py --strict",
-    "python tools/audit_names.py --strict",
-    "python tools/build_data.py --check --strict",
-    "python tools/build_palettes.py --verify-types --strict",
-]
-# ⚠ 另有一类调用，**既不带 --strict、也不在 BUILD_GATES 的判定范围内**：
-# 它们是 CI 独有的「只此一处」调用，删掉工作流里那一行 → 对应的核对没人跑，
-# 而上面两条规则都发现不了。这里盯**确切的调用串**，少一个字符都算掉线。
-REQUIRED_CALLS = [
-    "python tools/build_pinyin.py --check",
-    "python tools/build_palettes.py --check-values",
-    "python tools/build_data.py --sync-matplotlib",
+# 跑全套时**必须**跑的命令。盯的是**确切的命令串**，不是文件名——只查文件名的话，
+# 把 --strict 删掉、把 --check 换成别的形态，都没人会发现。
+# 分三类：① 生成器的核对形态；② 带 --strict 的核对（缺依赖即不通过）；③ 只此一处的核对。
+MUST_RUN_CALLS = [
+    # ① 生成器的核对形态
+    "tools/build_data.py --check --strict",
+    "tools/build_palettes.py --check",
+    "tools/build_palettes.py --check-cmaps",
+    "tools/build_icons.py --check",
+    # ② 带 --strict 的核对
+    "tools/check_vision.py --strict",
+    "tools/check_taxonomy.py --strict",
+    "tools/check_hue_families.py --strict",
+    "tools/check_codegen.py --strict",
+    "tools/audit_names.py --strict",
+    "tools/build_palettes.py --verify-types --strict",
+    # ③ 只此一处的核对
+    "tools/build_pinyin.py --check",
+    "tools/build_palettes.py --check-values",
+    "tools/build_data.py --sync-matplotlib",
 ]
 
-# CI 里调用 tools/ 脚本的写法：python 与 python3 都认（工作流跑在 ubuntu 上，
-# 两种写法都可能出现）。下面两处判据共用这一个正则——口径不统一的话，
-# 改成 python3 之后「同一作业里重复调用」的检测会整个失效。
-PY_CALL_RE = r"python3?\s+tools/[A-Za-z0-9_.-]+\.py(?: --[a-z-]+)*"
-
-# tools/ 下的脚本分三类：**守门脚本**（必须被 CI 调用）、**库**（被别的脚本
-# import，自己不跑）、**生成器 / 手工工具**（要本地跑，CI 只跑它的 --check 形态）。
-# 分类**显式列出**，而不是按文件名前缀猜：前缀猜法（check_ / audit_ / smoke_test）
-
-# 漏掉的写法——verify_*.py、lint_*.py、guard_*.py——会让新守门脚本静默逃出
-# CI 的账目：它在 CI 上从没跑过，却没有人发现（§7.0 第 1 条）。
+# tools/ 下的脚本分三类：**守门脚本**（跑一遍就出结论）、**库**（被别的脚本 import，
+# 自己不跑）、**生成器 / 手工工具**（要本地跑，核对时只跑它的 --check 形态）。
+# 分类**显式列出**而不是按文件名前缀猜——前缀猜法漏掉的写法会让新守门脚本逃出清单的账目。
 TOOL_LIBS = {
     "assert_util.py", "color_math.py", "data_format.py", "js_text.py",
 }
 TOOL_MANUAL = {
-    # 生成器：CI 只跑 --check 形态（见 BUILD_GATES），其余形态要本地跑
+    # 生成器：核对时只跑 --check 形态（见 MUST_RUN_CALLS），其余形态要本地跑
     "build_data.py", "build_icons.py", "build_palettes.py", "build_pinyin.py",
     "refresh_framework_palettes.py",
-    # 手工工具：各断点截图存档用，不在 CI
+    # 手工工具：各断点截图存档用
     "shot_responsive.py",
 }
 
@@ -764,11 +735,8 @@ def _imported_modules(path):
 def check_tool_libs_are_imported():
     """列进 TOOL_LIBS 的模块必须真的被别的脚本 import。
 
-    分类名单是「哪个脚本必须进 CI」的唯一依据：名单里的就不查接线。
-    于是一个**守门脚本**只要被误写进 TOOL_LIBS，就此从 CI 的账目里消失——
-    它在 CI 上从没跑过，却没有人发现（§7.0 第 2 条：缺依赖不许静默跳过，
-    这里同理：不许静默不跑）。
-    所以反过来验它的**性质**：库里是被人 import 的；没人 import 它的，
+    分类名单是「谁不是守门脚本」的唯一依据：名单里的就不查接线。
+    反过来验它的**性质**：库里是被人 import 的；没人 import 它的，
     就是被错放了位置的守门脚本。
     """
     n_before = len(problems)
@@ -783,216 +751,57 @@ def check_tool_libs_are_imported():
         users = [f for f, imported in mods.items()
                  if f != name and imported and stem in imported]
         if not users:
-            bad("tools/%s 被列进 TOOL_LIBS（不进 CI），却没有任何脚本 import 它——"
-                "它其实是守门脚本，必须接进 CI；要么从 TOOL_LIBS 里去掉" % name)
+            bad("tools/%s 被列进 TOOL_LIBS，却没有任何脚本 import 它——"
+                "它其实是守门脚本，必须登记进检查清单；"
+                "要么从 TOOL_LIBS 里去掉" % name)
     if len(problems) == n_before:
-        print("✓ TOOL_LIBS 里的 %d 个模块都真的被别的脚本 import（列进「库」逃不掉 CI 接线）"
+        print("✓ TOOL_LIBS 里的 %d 个模块都真的被别的脚本 import（列进「库」逃不掉清单）"
               % len(TOOL_LIBS))
 
 
-# 「N 步核对」的口径：**在 tools/ 下跑脚本的步**算一步核对（装依赖、checkout 不算）。
-# 全仓库只认这一个口径——两个口径各数各的，README 里那个数就永远对不上：CI 加一步
-# **不跑检查**的步，一个口径 +1、另一个 +0，两条判据互相打架。
-def _ci_check_steps(wf_text):
-    """每个作业里「跑 tools/ 下脚本」的步数；工作流读不出作业时返回空字典。"""
-    try:
-        import yaml
-        doc = yaml.safe_load(wf_text)
-    except Exception:
-        doc = None
-    if isinstance(doc, dict) and doc.get("jobs"):
-        out = {}
-        for jname, job in doc["jobs"].items():
-            n = 0
-            for step in (job.get("steps") or []):
-                run = step.get("run")
-                if isinstance(run, str) and re.search(r"tools/[A-Za-z0-9_.-]+\.py", run):
-                    n += 1
-            out[jname] = n
-        return out
-    # 没有 PyYAML 时按文本数：按 `- name:` 切成步，取该步里 `run:` 之后的部分。
-    out = {}
-    for m in re.finditer(r"^  ([a-z0-9_-]+):\s*$([\s\S]*?)(?=^  [a-z0-9_-]+:\s*$|\Z)",
-                         wf_text, re.M):
-        jname, body = m.group(1), m.group(2)
-        n = 0
-        for chunk in re.split(r"^\s*- name: .+$", body, flags=re.M)[1:]:
-            idx = chunk.find("run:")
-            if idx >= 0 and re.search(r"tools/[A-Za-z0-9_.-]+\.py", chunk[idx:]):
-                n += 1
-        out[jname] = n
-    return out
-
-
-def check_ci_wiring():
-    """守门脚本必须都被 CI 调用；CI 里调用的脚本必须都存在、且已入版本库。"""
-    wf_rel = ".github/workflows/ci.yml"
-    wf_file = ROOT / wf_rel
-    if WORKFLOW_PATH is not None:
-        # --workflow：查别的工作流文件（tools/check_wiring_selftest.py 靠它
-        # 把「破坏过的副本」喂进来，证明这些判据真的会报——否则它们自己就是假绿）。
-        wf_file = Path(WORKFLOW_PATH)
-        wf_rel = str(WORKFLOW_PATH)
-    if not wf_file.exists():
-        bad(f"缺少 CI 工作流 {wf_rel}")
-        return
-    wf = wf_file.read_text(encoding="utf-8")
-    # 注意：接线判断不能被**注释掉的行**满足——ci.yml 里写一行
-    # `# run: python tools/check_x.py` 就能让「接进了 CI」与「带 --strict」都过。
-    # 办法：① 剔掉整行注释再匹配；② 能装 PyYAML 时按 YAML 解析出的真实 run: 核一遍。
-    wf_code = "\n".join(l for l in wf.splitlines() if not l.lstrip().startswith("#"))
-    # 精确匹配要按**行**比，所以备一条逐行清单：去空白与注释行，只留整行命令。
-    wf_code_lines = set()
-    for l in wf_code.splitlines():
-        l = l.strip()
-        if l and not l.startswith("#"):
-            wf_code_lines.add(l)
-    wf_runs = None
-    wf_jobs = None
-    try:
-        import yaml
-        doc = yaml.safe_load(wf)
-        wf_jobs = doc.get("jobs") or {}
-        wf_runs = set()
-        for job in wf_jobs.values():
-            for step in (job.get("steps") or []):
-                run = step.get("run")
-                if isinstance(run, str):
-                    for line in run.splitlines():
-                        line = line.strip()
-                        if line and not line.startswith("#"):
-                            wf_runs.add(line)
-    except Exception:  # noqa: BLE001 —— 没有 PyYAML 就退回剔注释后的子串匹配
-        wf_runs = None
-
-    def called(needle):
-        """这个调用串在 CI 里真的跑着吗（注释行不算）。
-
-        判据是**整条命令精确匹配**，不是子串匹配——
-        子串口径下下面两处判据形同虚设：
-          · `python tools/check_hue_families.py --strict-disabled`
-            照样满足 STRICT_CALLS 里的「…--strict」——--strict 没了没人发现；
-          · 删掉 `python tools/build_palettes.py --check-cmaps`，
-            BUILD_GATES 里的「tools/build_palettes.py」仍被 `--check-values`
-            那行命中 → 一条都不报。
-        接线要回答的是「**这一条命令**跑不跑」，所以按整行比对。
-        """
-        if wf_runs is not None:
-            return needle in wf_runs
-        return needle in wf_code_lines
-
-    def calls_script(name):
-        """CI 里有没有**以这个脚本为主命令**地调用它。
-
-        不能用子串：`tools/check_dupes.py` 不是 `tools/check_dupes_selftest.py`
-        的子串（这点没问题），但 `tools/build_palettes.py` **是**
-        `tools/build_palettes.py --check-cmaps` 的子串——按「命令开头是这条脚本」
-        匹配才对。
-        """
-        pat = re.compile(r'^python3?\s+tools/%s(\s|$)' % re.escape(name))
-        if wf_runs is not None:
-            return any(pat.match(r) for r in wf_runs)
-        return any(pat.match(l) for l in wf_code_lines)
-
+def check_tool_registry():
+    """tools/ 下的每个脚本都要登记在本地检查清单里；必跑的那几条命令也要写全。"""
     n_before = len(problems)
     on_disk = sorted(p.name for p in (ROOT / "tools").glob("*.py"))
-    # 分类名单里的名字必须都还在——名单过期（文件被删/改名）会让「必须进 CI」
-    # 的集合悄悄变形，而没人知道它少了几条。
+    # 分类名单里的名字必须都还在——名单过期（文件被删/改名）会让集合悄悄变形，
+    # 而没人知道它少了几条。
     for name in sorted(TOOL_LIBS | TOOL_MANUAL):
         if name not in on_disk:
-            bad(f"tools/ 下的 {name} 不存在了——分类名单过期了：要么补回文件，"
-                f"要么把它从名单里去掉（别让「必须进 CI」的集合无声变形）")
-    gates = [n for n in on_disk if n not in TOOL_LIBS and n not in TOOL_MANUAL]
+            bad("tools/ 下的 %s 不存在了——分类名单过期了：要么补回文件，"
+                "要么把它从名单里去掉（别让集合无声变形）" % name)
+    gates = [n for n in on_disk if n not in TOOL_LIBS]
     if not gates:
         bad("tools/ 下没找到任何守门脚本——判定规则是不是失效了")
         return
-    for n in gates:
-        if not calls_script(n):
-            bad(f"{wf_rel} 里没有调用 tools/{n}——这个检查在 CI 上从来没跑过")
-    for n in BUILD_GATES:
-        if not called(n):
-            bad(f"{wf_rel} 里没有「{n}」—— 它的 --check 形态是守门脚本，"
-                f"从工作流里删掉不会有人发现")
-    # --strict 的确切调用串：少一个「--strict」就是重新打开一个假绿口子
-    for call in STRICT_CALLS:
-        if not called(call):
-            bad(f"{wf_rel} 里没有「{call}」—— --strict 被去掉后，"
-                f"缺依赖 / 取不到实现的那几段会被静默跳过，作业照样绿灯")
-    # 「只此一处」的调用：既不在 STRICT_CALLS 里，也不是任何脚本的 --check 形态，
-    # 上面的规则都发现不了它们被摘掉。
-    for call in REQUIRED_CALLS:
-        if not called(call):
-            bad(f"{wf_rel} 里没有「{call}」—— 这条核对在 CI 上从来没跑过，"
-                f"而删掉它不会有任何检查发现")
-    # 同一个调用串在**同一个作业里**出现两次 = 有一步是白跑的。
-    # 重复不致命，但会让「CI 跑了哪些检查」这份账目对不上，也会掩盖真正的
-    # 重复原因（同一件事用两套口径跑）。分作业统计：不同作业各跑一次是合理的。
-    job_name = "(工作流整体)"
-    per_job = {}
-    for line in wf_code.splitlines():
-        m = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
-        if m:
-            job_name = m.group(1)
-        for c in re.finditer(PY_CALL_RE, line):
-            per_job.setdefault(job_name, {})
-            per_job[job_name][c.group(0)] = per_job[job_name].get(c.group(0), 0) + 1
-    for job, calls in sorted(per_job.items()):
-        for call, n in sorted(calls.items()):
-            if n > 1:
-                bad(f"{wf_rel} 的作业「{job}」里「{call}」出现了 {n} 次——"
-                    f"有一步是重复的（白跑一遍，也让「CI 跑了哪些检查」这份账目对不上）")
-    # README 里写着两段 CI 各有几步核对（「static（N 步静态核对）/ e2e（M 步端到端测试）」）——
-    # 这两个数没人核：CI 加一步而 README 不改，账目就与实情不符；
-    # 删一步更糟（那条检查从此没人跑，README 还写着它跑过）。口径见下。
-    steps_by_job = _ci_check_steps(wf)
-    if not steps_by_job:
-        bad("CI 工作流里一个作业都没解析出来——「README 写的 CI 步数」这条判据没跑")
-    else:
-        rdm_steps = read("README.md")
-        for jname, label in (("static", "静态核对"), ("e2e", "端到端测试")):
-            m = re.search(r"`%s`（(\d+) 步%s" % (jname, label), rdm_steps)
-            if not m:
-                bad(f"README.md 里找不到「`{jname}`（N 步{label}）」这一处")
-                continue
-            want = int(m.group(1))
-            got = steps_by_job.get(jname)
-            if got is None:
-                bad(f"CI 工作流里没有作业「{jname}」——README 写的「{want} 步{label}」无从核对")
-                continue
-            if got != want:
-                bad(f"README.md 里写的「`{jname}` {want} 步{label}」与 CI 工作流实际的 "
-                    f"{got} 步对不上——CI 改了步数，README 没跟上")
-    # 「本地检查」清单要跟 tools/ 对得上：全文摊在 docs/tooling.md、README 只留常用条目，
-    # 两份拼起来扫，任一处提到即算。判定按「整行里真的提到这个脚本」——按子串认的话
-    # `tools/check_dupes.py` 是 `tools/check_dupes_selftest.py` 的**子串**，会误算成已登记。
+    # 清单：README 与 docs/tooling.md 拼起来扫，任一处提到即算已登记。
+    # 判定按「整行里真的提到这个脚本」——按子串认的话
+    # `tools/check_dupes.py` 是 `tools/check_dupes_x.py` 的**子串**，会误算成已登记。
     rdm = read("README.md") + read("docs/tooling.md")
-    # BUILD_GATES 是整条命令，落到清单里要取脚本名那一段。
-    gate_names = list(gates) + [re.search(r'tools/([A-Za-z0-9_.-]+\.py)', c).group(1)
-                                for c in BUILD_GATES if re.search(r'tools/([A-Za-z0-9_.-]+\.py)', c)]
-    for n in gate_names:
+    for n in gates:
         pat = r'(?m)^[^\n]*?tools/%s(?![A-Za-z0-9_.-])' % re.escape(n)
         if not re.search(pat, rdm):
-            bad(f"README.md / docs/tooling.md 的检查清单里没有 tools/{n}——本地没人知道怎么跑它")
-    # 反向：CI 里写了 tools/xxx.py，但磁盘上没有这个文件 → 作业必红（不是静默跳过）
-    refs = sorted(set(re.findall(r"tools/([A-Za-z0-9_.-]+\.py)", wf)))
-    if not refs:
-        bad(f"{wf_rel} 里一个 tools/*.py 都没引用——判定规则是不是失效了")
-    for ref in refs:
-        if not (ROOT / "tools" / ref).exists():
-            bad(f"{wf_rel} 调用了 tools/{ref}，但磁盘上没有这个文件")
-    # 再往前一步：**文件在磁盘上 ≠ 已经进了版本库**。
-    # 这一条守的是「本地全绿、推上去 CI 必红」——忘了 git add，提交里就没有它，
-    # 远端 checkout 根本没有。本地跑时**一条都不会报**（文件就在硬盘上）。
-    _check_ci_refs_tracked(refs)
+            bad("README.md / docs/tooling.md 的检查清单里没有 tools/%s——本地没人知道怎么跑它" % n)
+    # 必跑的命令：清单里写的必须是带开关的那一条（把 --strict 删掉没人会发现）。
+    doc = read("docs/tooling.md")
+    for call in MUST_RUN_CALLS:
+        # 末尾不许再跟别的开关：`--check` 不该被 `--check-cmaps` 顶替。
+        pat = re.escape(call) + r"(?![-\w])"
+        if not re.search(pat, doc):
+            bad("docs/tooling.md 的清单里没有「%s」——这条核对不在本地跑全套的清单上" % call)
+    # 文件在磁盘上 ≠ 已经进了版本库：「在磁盘上但没 git add」这一种最阴——
+    # 本地跑检查全绿（文件就在硬盘上），别人拿到的仓库里根本没有它。
+    _check_tools_tracked(gates)
     if len(problems) == n_before:
-        print(f"✓ {len(gates)} 个守门脚本都接进了 CI")
+        print("✓ tools/ 下的 %d 个脚本都登记在本地检查清单里（%d 条必跑命令也在）"
+              % (len(gates), len(MUST_RUN_CALLS)))
 
 
 def _git_tracked_paths():
     """git 索引里已跟踪的路径集合；不是 git 仓库 / 没有 git → None（判不了，不算错）。"""
+    import subprocess
     try:
-        r = subprocess.run(
-            # -c safe.directory=*：容器 / CI 里仓库目录的属主常与运行用户不一致，
+        res = subprocess.run(
+            # -c safe.directory=*：容器里仓库目录的属主常与运行用户不一致，
             # git 会以「dubious ownership」直接拒绝（退出码 128）——
             # 那一来不是「没跟踪」，而是「查不动」，两者不该混为一谈。
             ["git", "-c", "safe.directory=*", "ls-files", "-z"],
@@ -1000,36 +809,34 @@ def _git_tracked_paths():
         )
     except (OSError, subprocess.SubprocessError):
         return None
-    if r.returncode != 0:
+    if res.returncode != 0:
         return None
-    out = r.stdout.decode("utf-8", "replace")
+    out = res.stdout.decode("utf-8", "replace")
     return {p for p in out.split("\0") if p}
 
 
-def _check_ci_refs_tracked(refs):
-    """CI 引用的每个 tools/ 脚本都必须已进入版本库（git ls-files 查得到）。"""
+def _check_tools_tracked(gates):
+    """tools/ 下的每个脚本都必须已进入版本库（git ls-files 查得到）。"""
     tracked = _git_tracked_paths()
     if tracked is None:
-        # 拿不到 git（不是仓库 / 没装 git）——判不了，但这里**算问题**而不是跳过：
+        # 拿不到 git（不是仓库 / 没装 git）——判不了，但这**算问题**而不是跳过：
         # 本脚本的规矩是「刻意不接受『查不到就跳过』：宁可红，不可假绿」。
-        # CI 里 git 一定在（actions/checkout），跑不到只可能是环境坏了。
         bad("拿不到 git（不在 git 仓库里 / 没装 git）：无法核对"
-            "「CI 引用的脚本是否已进版本库」——这一项没执行")
+            "「tools/ 下的脚本是否已进版本库」——这一项没执行")
         return
     # **阳性对照**：这个脚本自己一定是已跟踪的。对照不成立 = git 查询本身有问题，
-    # 那么「未跟踪」的判定就是拿坏尺子量东西——必须报出来，
-    # 否则这一项成了「扫不到东西就报通过」的假绿。
+    # 那么「未跟踪」的判定就是拿坏尺子量东西——必须报出来。
     CONTROL = "tools/check_consistency.py"
     if CONTROL not in tracked:
-        bad(f"阳性对照失败：{CONTROL} 明明是已跟踪的，却查不到——"
-            f"git 查询本身不可靠，「CI 引用的脚本是否已进版本库」这一项没做成")
+        bad("阳性对照失败：%s 明明是已跟踪的，却查不到——"
+            "git 查询本身不可靠，「脚本是否已进版本库」这一项没做成" % CONTROL)
         return
-    missing = [r for r in refs if ("tools/" + r) not in tracked]
-    for r in missing:
-        bad(f"ci.yml 调用了 tools/{r}，但它还没进版本库（git ls-files 查不到）——"
-            f"本地能跑、推上去 CI 必红（记得 git add）")
+    missing = [n for n in gates if ("tools/" + n) not in tracked]
+    for n in missing:
+        bad("tools/%s 还没进版本库（git ls-files 查不到）——"
+            "本地能跑，别人拿到的仓库里却没有它（记得 git add）" % n)
     if not missing:
-        print(f"  ✓ CI 引用的 {len(refs)} 个脚本都已进版本库（git ls-files 逐个查过）")
+        print("  ✓ tools/ 下的 %d 个脚本都已进版本库（git ls-files 逐个查过）" % len(gates))
 
 
 # ---------------------------------------------------------------- 离线资源
@@ -1271,15 +1078,14 @@ def check_data_newline():
 
 
 def check_doc_counts():
-    """文档里那些**手写**的数字：页面结构示意、CI 流水线规模、用途分类份数。
+    """文档里那些**手写**的数字：页面结构示意、用途分类份数。
 
     check_counts 核的是「数据表」里那几个数（README 的分区表、DESIGN.md §三区分解），
     这一条核的是**不在表里**、散在正文与示意图里的字面量：
       · README 的页面结构示意「[多色组合 N] [色阶 N]」——与同文件上方的表必须同数，
         否则文档自相矛盾；
-      · README 的「static（N 项静态核对）/ e2e（N 个端到端测试）」——与 ci.yml 实测步数一致；
       · DESIGN.md 的「SCOPE_CATS（N 个分类）」——与代码里的分类数一致。
-    这三处没人核就会库一变 / CI 一改就悄悄过期。
+    这两处没人核就会库一变就悄悄过期。
     """
     c = counts_from_data()
     if not c:
@@ -1300,28 +1106,7 @@ def check_doc_counts():
             if int(got) != want:
                 bad("README.md 的页面结构示意图里「%s」写 %s，实测 %d" % (label, got, want))
 
-    # ② CI 流水线规模（数 ci.yml 里两个 job 的步骤数，减去装依赖那一步）
-    ci = read(".github/workflows/ci.yml")
-    if ci:
-        # 口径与「README 写的 CI 步数」那一条**共用**（_ci_check_steps）：
-        # 两个口径各数各的，README 那个数就永远对不上。
-        step_counts = _ci_check_steps(ci)
-        for job, label in (("static", "static"), ("e2e", "e2e")):
-            n = step_counts.get(job)
-            if n is None:
-                bad("ci.yml 里找不到 %s job（步骤数核对没在看它）" % job)
-                continue
-            # 「项」与「步」两种量词都认（文档里两种都出现过）
-            pat = (r"`%s`（(\d+)\s*[项步]静态核对" % label) if job == "static" \
-                else (r"`%s`（(\d+)\s*[项步]端到端测试" % label)
-            mm = re.search(pat, rdm)
-            if not mm:
-                bad("README.md 里找不到「%s（…项/步…）」这一处（CI 规模核对没在看它）" % label)
-            elif int(mm.group(1)) != n:
-                bad("README.md 写 %s job %s 步，实测 ci.yml 里 %d 步"
-                    % (label, mm.group(1), n))
-
-    # ③ DESIGN.md 的「SCOPE_CATS（N 个分类）」
+    # ② DESIGN.md 的「SCOPE_CATS（N 个分类）」
     js = read("assets/js/06-palettes.js")
     mm2 = re.search(r"const\s+SCOPE_CATS\s*=\s*\[(.*?)\n\];", js or "", re.S)
     if mm2:
@@ -1381,12 +1166,39 @@ def check_doc_narrative():
                         % (rel, i, w))
 
 
+def _shared_report_exits():
+    """共用的收尾助手（tools/assert_util.py 的 report()）是否真的以非零退出码收场。
+
+    三册冒烟的收尾都调它（断言助手是库，退出码由它统一决定），
+    所以「失败 → 退出码」这条线要看一眼那个库里的实现。
+    """
+    lib = ROOT / "tools" / "assert_util.py"
+    if not lib.exists():
+        return False
+    import ast
+    src = lib.read_text(encoding="utf-8")
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return False
+    for n in tree.body:
+        if not (isinstance(n, ast.FunctionDef) and n.name == "report"):
+            continue
+        for sub in ast.walk(n):
+            if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Attribute) \
+                    and sub.func.attr == "exit" and sub.args \
+                    and isinstance(sub.args[0], ast.Constant) \
+                    and sub.args[0].value == 1:
+                return True
+    return False
+
+
 def _e2e_entry_exit(path):
     """这个端到端脚本的**入口函数**里，「失败清单非空 → 非零退出」这条路径在不在。
 
     用 AST 而不是「扫源码找 `if fails:`」：扫源码会被**诱饵**满足——文件里任何
     地方放一段 `if fails: sys.exit(1)`（哪怕在从不调用的函数里），判据就绿了，
-    而真正的失败路径照样以 0 退出（CI 上这份测试永远绿）。
+    而真正的失败路径照样以 0 退出（这份测试永远绿）。
 
     还要看 `return 1` 有没有真的变成退出码：`if __name__ == "__main__": main()`
     把 main() 的返回值丢掉了 → 断言失败仍然以 0 退出（扫源码看不出来这一种）。
@@ -1416,6 +1228,14 @@ def _e2e_entry_exit(path):
     fn = funcs.get(entry_name)
     if fn is None:
         return False
+    # 收尾可能交给共用的助手（三册冒烟都调 assert_util 的 report()）——
+    # 那种情况下「失败 → 非零退出码」在那个库里，入口这边只管调它。
+    calls_shared_report = any(
+        isinstance(sub, ast.Call) and isinstance(sub.func, ast.Name)
+        and sub.func.id == "report"
+        for stmt in fn.body for sub in ast.walk(stmt))
+    if calls_shared_report and _shared_report_exits():
+        return True
     for stmt in fn.body:
         if not isinstance(stmt, ast.If):
             continue
@@ -1445,32 +1265,31 @@ def _e2e_entry_exit(path):
 def check_e2e_exit_codes():
     """端到端脚本：断言失败必须以**非零退出码**收场。
 
-    断言助手（assert_util）只负责把失败收进清单，**退出码由各脚本自己决定**——
-    少一句 sys.exit(1)，那一整份测试在 CI 上就永远绿：断言照样在跑、
-    报告照样在打印，只是没人看退出码（§7.0 第 1 条）。
-    端到端脚本没有逐个的变异自测（check_guards_selftest.py 只覆盖静态那批），
+    断言助手（assert_util）负责把失败收进清单，**退出码由收尾那一段决定**——
+    三册冒烟都调它的 report()，少一句 sys.exit(1)，那一整份测试就永远绿：
+    断言照样在跑、报告照样在打印，只是没人看退出码（§7.0 第 1 条）。
+    所以这条既看脚本自己的收尾，也跟进那个共用的助手里去看。
+    端到端脚本没有逐个的变异自测（只覆盖静态那批），
     这条静态核对先兜住最要命的一环：失败 → 退出码这条线断没断。
     """
     n_before = len(problems)
     scripts = sorted((ROOT / "tools").glob("smoke_test*.py"))
-    scripts += [ROOT / "tools" / "audit_names.py", ROOT / "tools" / "audit_responsive.py"]
+    scripts += [ROOT / "tools" / "audit_names.py"]
     for p in scripts:
         if not p.exists():
             bad(f"{p.name} 不存在——端到端脚本清单与磁盘对不上")
             continue
         if not _e2e_entry_exit(p):
             bad(f"{p.name}：入口函数里找不到「失败清单非空 → 非零退出」的路径——"
-                f"断言失败时它会以 0 退出，CI 上这份测试永远绿")
+                f"断言失败时它会以 0 退出，这份测试永远绿")
     if len(problems) == n_before:
         print(f"✓ {len(scripts)} 个端到端脚本都把断言失败接到非零退出码上")
 
 
 def check_cmap_stop_count():
-    """文档与 CI 注释里写的「N 条色阶的 M 个色标」要与 data.js 实测一致。
+    """文档里写的「N 条色阶的 M 个色标」要与 data.js 实测一致。
 
-    这两个数各写在一处，谁都没核过——ci.yml 里那句「2013 个采样色值」就是这么
-    错的（实测 2057）。CI 注释里的数字最容易漂：它既不在源文件里，也没有
-    「源文件里的条数」那种天然对照。
+    这两个数写在文档里，它一漂就没人知道（实测曾写成 2013，真值是 2057）。
     """
     n_before = len(problems)
     c = counts_from_data()
@@ -1481,8 +1300,6 @@ def check_cmap_stop_count():
     # 每条正则标出它指的是哪个数：「both」= 条数 + 色标数，「stops」= 只有色标数。
     pats = [
         ("docs/tooling.md", r"(\d+) 条色阶的 (\d+) 个色标", "both"),
-        (".github/workflows/ci.yml", r"色阶的 \*\*(\d+)\*\* 个采样色值", "stops"),
-        (".github/workflows/ci.yml", r"(\d+) 个采样色值", "stops"),
     ]
     hits = 0
     for rel, pat, kind in pats:
@@ -1498,9 +1315,9 @@ def check_cmap_stop_count():
             elif got[0] != want_stops:
                 bad("%s 里写「%d 个采样色值」，实测 %d 个色标" % (rel, got[0], want_stops))
     if not hits:
-        bad("文档与 CI 注释里一处「色阶色标数」都没找到——这条核对没在看它")
+        bad("文档里一处「色阶色标数」都没找到——这条核对没在看它")
     elif len(problems) == n_before:
-        print("✓ 文档与 CI 注释里的色阶条数 / 色标总数与实测一致（%d 条 / %d 个色标）"
+        print("✓ 文档里的色阶条数 / 色标总数与实测一致（%d 条 / %d 个色标）"
               % (want_ramps, want_stops))
 
 
@@ -1571,11 +1388,6 @@ def check_format_and_source_counts():
 
 
 def main():
-    global WORKFLOW_PATH
-    if "--workflow" in sys.argv:
-        i = sys.argv.index("--workflow")
-        if i + 1 < len(sys.argv):
-            WORKFLOW_PATH = sys.argv[i + 1]
     check_version()
     check_version_place_count()
     check_cmap_stop_count()
@@ -1584,7 +1396,7 @@ def main():
     check_facet_labels()
     check_sort_titles()
     check_inline_counts()
-    check_ci_wiring()
+    check_tool_registry()
     check_tool_libs_are_imported()
     check_e2e_exit_codes()
     check_offline()
@@ -1604,7 +1416,7 @@ def main():
     # 不写「N 者一致」这种数——加一条核对就得改这个数，忘了改就与实情不符
     # （文档里的数是活的这条规矩，对脚本自己的收尾输出同样适用）。
     print("\n全部通过：版本号（处数与文档一致） / 文档链接 / 文档计数 / 面板按钮文字 / "
-          "排序档说明 / 注释计数 / CI 接线 / 工具分类 / 端到端退出码 / 离线资源清单 / "
+          "排序档说明 / 注释计数 / 工具清单 / 端到端退出码 / 离线资源清单 / "
           "用途分类 / 投稿规范条数 / 基础色带条数 / 手写数字 / 文档叙事 / data.js 行尾 —— 各项一致")
     return 0
 

@@ -20,7 +20,7 @@
 用法：python tools/audit_names.py [--url URL] [--strict]
 
 `--strict`：取不到浏览器（缺 playwright / 缺 chromium）即判不通过。
-CI 里必须带上这个开关，否则浏览器那一段会被静默跳过、作业照样绿灯。
+跑全套时必须带上这个开关，否则浏览器那一段会被静默跳过、脚本照样绿。
 （与 check_vision.py --strict / check_hue_families.py --strict 同一套办法。）
 """
 import io

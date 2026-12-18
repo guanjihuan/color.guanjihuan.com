@@ -226,6 +226,15 @@ body.splitting, body.splitting * { user-select: none !important; cursor: col-res
 /* ===== 图表类型切换条 ===== */
 .typebar { display: flex; align-items: center; gap: var(--sp-7); flex-wrap: wrap; margin-top: var(--sp-10); }
 .typebar .flabel { flex-shrink: 0; }
+/* 推荐图型提示：配色自带推荐图型时的一行小字，点它才切。
+   样式刻意弱于图型条本身（虚线边 + muted 字）——它是建议，不是设置。 */
+.demohint {
+  font-size: var(--fs-xs); font-family: inherit; color: var(--muted);
+  background: transparent; border: 1px dashed var(--line); border-radius: var(--r-pill);
+  padding: var(--sp-2) var(--sp-9); cursor: pointer; white-space: nowrap;
+}
+.demohint:hover { color: var(--ink); border-color: var(--accent); }
+.demohint:focus-visible { outline-offset: 2px; }
 
 /* ===== 全屏放大预览浮层 ===== */
 .zoomwrap {

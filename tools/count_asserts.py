@@ -23,28 +23,14 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
 
 # 顺序与 DESIGN.md 表格一致
 FILES = [
+    # 三册冒烟：一册一份，彼此守的契约互不覆盖（细则见 DESIGN §7）。
+    # 由 tools/smoke_test.py 一条命令跑完，三册共用同一个浏览器——
+    # 各开一次浏览器、各写一份页面初始化，跑一遍要付九份启动开销。
     "tools/smoke_test.py",
     "tools/smoke_test_filter.py",
-    "tools/smoke_test_interact.py",
-    "tools/smoke_test_urlstate.py",
-    "tools/smoke_test_a11y.py",
+    "tools/smoke_test_ui.py",
     # check_codegen.py 也在扫描范围里，--check 才会核到 DESIGN.md 那一行。
     "tools/check_codegen.py",
-    # 回归专项——守的是「局部故障被放大成整页坏掉」的那类问题
-    # （被污染的 localStorage、带名色值、深色主题的高对比度偏好……）。
-    # 这类问题不会在日常改版里自然暴露，不写进断言表就等于没人守。
-    "tools/smoke_test_regression.py",
-    # 名讳校正层 + 单色页新增的两维筛选 + 色相环排序——单独一个文件，
-    # 与筛选专项互不覆盖。
-    "tools/smoke_test_hue_facet.py",
-    # 色阶排序专项——守的是「色阶页有排序下拉」这件事本身
-    # （面板控件 / 六档排序 / 排序算条件 / URL 往返 / 搜索相关度）。
-    # 筛选专项管的是多色组合与单色两页的排序。
-    "tools/smoke_test_ramp_sort.py",
-    # 筛选轴契约 + 三页对齐专项——守两件事：
-    # ① 界面上看得见的分面名都要能搜到（色系族名漏过一次，搜「橙棕」0 命中）；
-    # ② 三页的同类机制要一致（细则见 DESIGN §7）。
-    "tools/smoke_test_facet_axes.py",
 ]
 
 DESIGN = os.path.join(ROOT, "DESIGN.md")

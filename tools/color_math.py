@@ -3,8 +3,8 @@
 """色彩数学的唯一真值源（sRGB / CIELAB / Oklab / 色觉模拟 / 对比度）。
 
 仓库里有七八个脚本各自要算色彩：check_tokens（量站点令牌对比度）、
-check_ui_cvd（量站点状态色的色觉安全）、check_vision（拿 colour-science
-逐色核对站点实现）、check_hue_families（色系判据）、check_taxonomy
+check_vision（拿 colour-science 逐色核对站点实现，顺带量站点状态色的
+色觉安全）、check_hue_families（色系判据）、check_taxonomy
 （名称 ↔ 色系吻合率）、check_dupes（方案查重）。抄件迟早会漂，
 而且漂的方式很隐蔽——**两份抄件都「对」，但对的是不同口径**：
 

@@ -11,7 +11,7 @@
 官方发布的包**（echarts / @antv/g2 / highcharts / @ant-design/colors /
 material-colors / @catppuccin/palette / nord / dracula-theme）——
 它们的默认值就写在自己包里的源码里，是字面量，可以逐条复核。
-但 CI 里没有 npm、没有网络，重装一遍不现实，所以把**抽取结果**冻成一份
+但本机常常没有 npm、没有网络，重装一遍不现实，所以把**抽取结果**冻成一份
 快照存进仓库（tools/data/framework_palettes_source.json），
 tools/build_palettes.py 从这份快照生成 DATA.pals 的对应分段，
 --check-values 拿站内数据与这份快照逐色比对。
@@ -342,7 +342,7 @@ def main():
         # --no-npm 表示「不用 npm 包」，而 npm 包**就是唯一的来源**，必然抽不出东西。
         print("没有抽到任何色板：--no-npm 表示「不用 npm 包」，"
               "而 npm 包正是本脚本唯一的来源——请去掉 --no-npm 后重跑"
-              "（CI 里没有 npm 与网络，这一格只能靠冻结快照 tools/data/framework_palettes_source.json）")
+              "（本机没有 npm 与网络，这一格只能靠冻结快照 tools/data/framework_palettes_source.json）")
         sys.exit(1)
 
     if args.check:

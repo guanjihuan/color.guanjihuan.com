@@ -123,7 +123,7 @@ MATLAB_DEFAULTS = {
 # （echarts 的 theme/v5.js、@antv/g2 的 esm/palette/*.js、highcharts 的
 # css/highcharts.css 等；包与文件清单见 tools/refresh_framework_palettes.py）。
 
-# CI 里没有 npm 也没有网络，所以**值**冻在 tools/data/framework_palettes_source.json
+# 本机没有 npm 也没有网络，所以**值**冻在 tools/data/framework_palettes_source.json
 # （由 tools/refresh_framework_palettes.py 重抽生成，每条记着出处），
 # 本文件负责把那些值配上中文说明。--check-values 会拿站内数据与快照逐色比对。
 FRAMEWORK_SRC = ROOT / "tools" / "data" / "framework_palettes_source.json"
@@ -526,7 +526,7 @@ def verify_cmap_types(strict: bool = False):
     """用本地安装的各库复核静态类型表是否仍然准确（--verify-types）。
 
     strict=True（配 --strict）时，缺库也算不通过：默认行为是「缺哪个就跳过
-    哪一段并打印提示」，在 CI 里那等于绿灯放过——复核一段都没跑。
+    哪一段并打印提示」，本地跑时那等于绿灯放过——复核一段都没跑。
     """
     problems = []
     try:
@@ -862,7 +862,7 @@ def collect_framework() -> dict:
     """前端框架 / 图表库 / 开发者主题色板。
 
     值来自 tools/data/framework_palettes_source.json —— 那是 tools/refresh_framework_palettes.py
-    从 npm 官方包里抽出来的快照（CI 里没有 npm 与网络，故把值冻在仓库里）。
+    从 npm 官方包里抽出来的快照（本机没有 npm 与网络，故把值冻在仓库里）。
     这里负责把快照里的色值配上中文说明；快照缺文件时整段跳过并提示。
     """
     if not FRAMEWORK_SRC.exists():
@@ -1280,7 +1280,7 @@ def main():
     ap.add_argument("--check-cmaps", action="store_true",
                     help="重采一遍色阶（DATA.cmaps），与 data.js 里的 11 个色标逐条比对（需各官方库）")
     ap.add_argument("--strict", action="store_true",
-                    help="与 --verify-types 同用：缺少复核用的第三方库也算不通过（CI 用）")
+                    help="与 --verify-types 同用：缺少复核用的第三方库也算不通过（跑全套时用）")
     args = ap.parse_args()
 
     if args.check:
@@ -1532,7 +1532,7 @@ def check_values(data) -> list:
     for grp, items in stored.items():
         if grp not in rebuilt:
             problems.append(f"{grp}: 重采结果里没有这一组（多半是生成它的库没装，"
-                            f"这一组在 CI 里等于没核对）")
+                            f"这一组本地跑等于没核对）")
             continue
         got = rebuilt[grp]
         # 逐套**双向**比对：站内 → 重采 与 重采 → 站内都要查，

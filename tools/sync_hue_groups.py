@@ -13,7 +13,7 @@ data.js 的 zhongguose / xkcd 两段是**按色系分组**的（分组键 = 组�
 与站点 assets/js/01-color-science.js 的 hueFamilyOfRaw 逐条一致）重排分组：
 组内顺序沿用库里的相对次序（不重新排序，改动只体现在「归属哪一族」）。
 
---check：只报差异不写文件（CI 用；实际由 check_hue_families.py 负责核对）。
+--check：只报差异不写文件（跑全套时用；实际由 check_hue_families.py 负责核对）。
 """
 import sys
 from pathlib import Path

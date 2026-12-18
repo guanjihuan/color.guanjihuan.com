@@ -31,8 +31,8 @@ docstring 里写的那个后果，却恰恰是它守不住的那一种。
 主题判定就废了，页面在浅色系统上闪白。
 
 node 缺了怎么办：与 check_hue_families.py 的 --strict 一个口径——
-**缺 node 即视为不通过**（否则「JS 语法检查」在 CI 里变成永远绿灯的空跑）。
-本机没装 node 时可以加 --allow-no-node 放行，但 CI 里不许用这个开关。
+**缺 node 即视为不通过**（否则「JS 语法检查」变成永远绿灯的空跑）。
+本机没装 node 时可以加 --allow-no-node 放行，但跑全套时不许用这个开关。
 """
 import argparse
 import os
@@ -155,7 +155,7 @@ def check_js(allow_no_node):
             print("· 本机没有 node，跳过 JS 语法检查（--allow-no-node）")
             return 0
         print("✗ 缺 node：JS 语法检查跑不了（判定为不通过）。")
-        print("  装一个 node，或加 --allow-no-node 放行（CI 里不许）。")
+        print("  装一个 node，或加 --allow-no-node 放行（跑全套时不许）。")
         return 1
     bad = 0
     for f in files:
@@ -213,7 +213,7 @@ def check_py():
 def main():
     ap = argparse.ArgumentParser(description="站点 JS / 工具链 Python 的语法体检")
     ap.add_argument("--allow-no-node", action="store_true",
-                    help="本机没装 node 时放行（CI 里不许用这个开关）")
+                    help="本机没装 node 时放行（跑全套时不许用这个开关）")
     args = ap.parse_args()
 
     rc = check_js(args.allow_no_node)

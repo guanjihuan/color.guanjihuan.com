@@ -196,7 +196,7 @@ def check(strict: bool = False):
             if xkcd[name] != ours_x[name]:
                 problems.append(f"xkcd 不一致: {name} ours={ours_x[name]} official={xkcd[name]}")
     except ImportError:
-        # 注意：--strict 下缺库也算不通过。CI 里必须带这个开关——
+        # 注意：--strict 下缺库也算不通过。跑全套时必须带这个开关——
         # 否则「没装 matplotlib」与「核对通过」输出一样，148 个 CSS4 色与
         # 949 个 xkcd 色的官方一致性一条都没比。
         if strict:
@@ -245,7 +245,7 @@ def check(strict: bool = False):
         if len(only_live) > 10 or len(only_snap) > 10:
             problems.append(f"传统色与锁定快照差异过大：新增 {len(only_live)} / 丢失 {len(only_snap)}")
     else:
-        # 与上面同理：快照文件没进版本库时，这道核对在 CI 里等于没跑。
+        # 与上面同理：快照文件没进版本库时，这道核对本地跑等于没跑。
         if strict:
             problems.append("未找到 tools/data/zhongguose_source.json："
                             "传统色锁定快照比对无法执行（--strict 下视为不通过）")
@@ -304,7 +304,7 @@ def check(strict: bool = False):
                     problems.append(f"fun.{fam}.{label} 与官方不一致："
                                     f"ours=#{have[label]} official={exp}")
     else:
-        # 与上面同理：锚点文件没进版本库时，这道核对在 CI 里等于没跑，
+        # 与上面同理：锚点文件没进版本库时，这道核对本地跑等于没跑，
         # --strict 下必须视为不通过。
         if strict:
             problems.append("未找到 tools/data/official_palette_anchors.json："
@@ -495,7 +495,7 @@ def main():
     ap = argparse.ArgumentParser(description="GUAN 学术配色指南数据构建与核对")
     ap.add_argument("--check", action="store_true", help="核对数据合法性/与官方一致（只读）")
     ap.add_argument("--strict", action="store_true",
-                    help="与 --check 同用：缺少比对用的第三方库也算不通过（CI 用）")
+                    help="与 --check 同用：缺少比对用的第三方库也算不通过（跑全套时用）")
     ap.add_argument("--sample-cmaps", action="store_true", help="重采 colormap 回写 data.js")
     ap.add_argument("--sync-matplotlib", action="store_true", help="核对 tab10/tab20 与当前 matplotlib")
     args = ap.parse_args()

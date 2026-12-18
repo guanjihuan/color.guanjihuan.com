@@ -1,6 +1,6 @@
 # 数据来源与核对
 
-README「数据来源与核对」一节的全文展开。**全部色值都来自可离线复核的权威来源或官方文档，没有一处是凭感觉编的。**
+README「数据来源」一节的全文展开。**全部色值都来自可离线复核的权威来源或官方文档，没有一处是凭感觉编的。**
 
 > 传统色来自 [中国色](https://zhongguose.com/) · 期刊色板来自 [ggsci](https://nanx.me/ggsci/) · 命名色与 [Matplotlib 官方数据](https://matplotlib.org/stable/gallery/color/named_colors.html)核对（xkcd 949 色取自 matplotlib `XKCD_COLORS`，原始色卡由 Randall Munroe 制作）
 >
@@ -29,13 +29,13 @@ README「数据来源与核对」一节的全文展开。**全部色值都来自
 
 MATLAB 那两套与前面四套性质不同：**本地没有任何第三方库收录它，无法自动重采**——`--check-values` 对它只能发现「有人手改了 data.js 的色值」，发现不了上游漂移。它的值已于 2026-12-17 逐条比对 MathWorks 官方文档（Axes 属性页的版本历史，R2024b / R2025a 两列 ColorOrder 的 RGB 三元组）确认无误，核对口径写在 `tools/build_palettes.py` 的 `MATLAB_DEFAULTS` 注释里。
 
-**npm 那一行为什么不是「照抄一遍」**：ECharts、AntV G2、Highcharts、Ant Design、Material Design、Catppuccin、Nord、Dracula 的默认色就写在各自包内源码的字面量里，抽出来即字面量核对。但 CI 里没有 npm 也没有网络，所以把**抽取结果**冻在 `tools/data/framework_palettes_source.json`（每条都记着出处），由 `tools/refresh_framework_palettes.py` 重抽比对——`--check` 只看结构，`--check-values` 才是拿色值逐条对上的那一层。
+**npm 那一行为什么不是「照抄一遍」**：ECharts、AntV G2、Highcharts、Ant Design、Material Design、Catppuccin、Nord、Dracula 的默认色就写在各自包内源码的字面量里，抽出来即字面量核对。但核对用的机器常常没有 npm 也没有网络，所以把**抽取结果**冻在 `tools/data/framework_palettes_source.json`（每条都记着出处），由 `tools/refresh_framework_palettes.py` 重抽比对——`--check` 只看结构，`--check-values` 才是拿色值逐条对上的那一层。
 
 ## 其余核对项
 
 - 中国传统色整理自 zhongguose.com（526 种，含拼音）；**上游已无法机器抓取**（该站是 2008 年前后的 Flash 页面），所以在 `tools/data/zhongguose_source.json` 存一份**锁定快照**，`tools/build_data.py --check` 逐条比对，改动必须显式同步快照。拼音有四处订正、两处保留本地写法，逐条记录在 `tools/check_taxonomy.py` 的输出里。
 - CSS4 148 色与 matplotlib 官方 `mcolors.CSS4_COLORS` 逐一核对一致；xkcd 色来自 matplotlib `mcolors.XKCD_COLORS`（949 种），其中 312 条附**按英文名直译**的中文别名。
-- **单色中文名的唯一性判据**：同一套命名体系内，一个中文名只对应一个色值（跨体系重名不算错）。`tools/check_dupes.py` 守着，`tools/check_dupes_selftest.py` 证明它真会报。
+- **单色中文名的唯一性判据**：同一套命名体系内，一个中文名只对应一个色值（跨体系重名不算错）。`tools/check_dupes.py` 守着。
 - Tableau 10/20 与 matplotlib tab10/tab20 等四对「双署名」已合并成一条色板、名字带两个出处；老收藏与老分享链接按 `PAL_RENAME` 折算，旧名也进搜索域。
 - 跨库同名的色阶用「库 · 名」区分（如「cmocean · Gray」），按 `RAMP_RENAME` 折算。
 - colormap 采样值由本机 matplotlib / cmcrameri / cmocean / plotly 生成（每条 11 个色标）；重建用的库版本已在 `requirements.txt` 锁到当前 data.js 的采样版本——锁版本重采出的色值与站内数据逐条一致。

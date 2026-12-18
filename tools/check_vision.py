@@ -18,7 +18,7 @@ hexToRgb / hexOf / hexToLab / HEX_RE / HEX3_RE）跑一遍，再与 colour-scien
   ② 灰度分支是否合乎 CIE L*→sRGB 的标准分段。
 
 运行：python tools/check_vision.py            # 需要 numpy + colour（node 缺失则跳过 JS 侧比对）
-      python tools/check_vision.py --strict   # 取不到站点实现（缺 node）也算不通过（CI 用）
+      python tools/check_vision.py --strict   # 取不到站点实现（缺 node）也算不通过（跑全套时用）
 """
 import io
 import json
@@ -30,6 +30,7 @@ import sys
 try:
     import numpy as np
     import colour
+    from colour.difference import delta_E_CIE2000
 except ImportError:
     # 提示里必须写全包名 colour-science：PyPI 上的 colour 是 2014 年的同名占位包
     # （最高 0.1.5），装上后 import colour 能过，但 colour.matrix_cvd_Machado2009
@@ -43,6 +44,12 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import color_math  # noqa: E402
+# 剥 CSS 注释用共用的那一份（tools/js_text.py）——判据建立在它之上，
+# 工具坏了要当场崩，不能带着一个坏工具继续跑（那是最安静的一种假绿）。
+import js_text  # noqa: E402
+from js_text import strip_css_comments  # noqa: E402
+
+js_text.selftest()
 
 # 从 assets/js/01-color-science.js 里读矩阵，避免两处各写一份
 JS = io.open(os.path.join(ROOT, "assets/js/01-color-science.js"), encoding="utf-8").read()
@@ -226,7 +233,7 @@ def site_apply_vision_all(samples, strict=False):
     """用 node 跑站点真实的 applyVision，返回 {(hex, mode): '#RRGGBB'}。
 
     strict=True 时取不到站点实现（缺 node / node 跑挂）**视为不通过**：
-    非 strict 下跳过就是「1623 色里最要紧的那一项没人守」而作业照样绿灯。
+    非 strict 下跳过就是「1623 色里最要紧的那一项没人守」而脚本照样绿。
 
     取不到时的返回值与 check_hue_families.py / check_taxonomy.py / check_registry.py
     同一口径：strict 下返回 "STRICT_FAIL"，否则返回 None。注意：取不到时若返回
@@ -316,7 +323,7 @@ if site:
             fails.append(f"{mode} 有 {len(missing)} 个取样取不到站点实现"
                          f"（如 {missing[0]}）——核对未完成")
 else:
-    print("  （未取到站点真实实现，本项跳过——CI 用 --strict 时这算不通过）")
+    print("  （未取到站点真实实现，本项跳过——带 --strict 时这算不通过）")
 
 # 灰度分支：没有官方的「灰度模拟」可对，按 CIE L*→sRGB 的标准分段独立算一遍
 print("\n=== 灰度分支核对（站点实现 vs CIE L*→sRGB 标准分段）===")
@@ -368,7 +375,7 @@ if not got:
     if strict:
         fails.append("取不到站点的对比度实现（缺 node 或 node 执行失败）")
     else:
-        print("  （未取到站点实现，本项跳过——CI 用 --strict 时这算不通过）")
+        print("  （未取到站点实现，本项跳过——带 --strict 时这算不通过）")
 else:
     worst = 0.0
     worst_pair = None
@@ -399,6 +406,87 @@ for h in ["#FF0000", "#D62728", "#1F77B4"]:
     for mode in ("protan", "deutan"):
         new = site.get((h, mode)) or reference(h, mode)
         print(f"  {h} {mode:7s} 旧={site_gamma_variant(h, mode)}  新={new}  参考={reference(h, mode)}")
+
+# ---------------------------------------------------------------- 站自身的配色
+print("\n=== 站自身配色的色觉安全体检（四族状态色两两 ΔE2000 ≥ 5）===")
+
+TOK = os.path.join(ROOT, "assets", "css", "tokens.css")
+# 阈值取本站对外承诺的那一个（= 5，与 05-preview.js 的 CVD_MIN_DE 一致）。
+# 注意：CVD_MIN_DE 定义在 assets/js/05-preview.js，01-color-science.js 里没有它。
+CVD_THRESHOLD = 5.0
+CVD_KINDS = ("Protanomaly", "Deuteranomaly", "Tritanomaly")
+# 四族状态色的前景 token（语义层名 → 深色 / 浅色主题各指哪一档刻度）
+STATE_FG = {
+    "accent": ("--p-blue-d", "--p-blue-l"),
+    "success": ("--p-green-d", "--p-green-l"),
+    "warning": ("--p-amber-d", "--p-amber-l"),
+    "danger": ("--p-red-d", "--p-red-l"),
+}
+# 必须能互相分开的组合。accent（蓝）是品牌 / 选中态，不是状态色，
+# 但它与 success（绿）在同一屏上同时出现（选中卡片的蓝边 + 体检 chip 的绿），
+# 分不开同样会误导，所以一并纳入。
+CVD_PAIRS = [
+    ("success", "danger"),   # 通过 vs 出错
+    ("success", "warning"),  # 体检 chip 的两种态
+    ("danger", "warning"),
+    ("accent", "success"),
+    ("accent", "warning"),
+    ("accent", "danger"),
+]
+
+
+def _sim_cvd(rgb, kind):
+    """Machado 2009（severity 1.0）：矩阵作用在**线性 RGB** 上。"""
+    lin = np.array([color_math.srgb2lin(v) for v in rgb])
+    out = colour.blindness.matrix_cvd_Machado2009(kind, 1.0) @ lin
+    srgb = np.where(out <= 0.0031308, out * 12.92,
+                    1.055 * np.power(np.clip(out, 0, None), 1 / 2.4) - 0.055)
+    return np.clip(srgb, 0, 1)
+
+
+def _de_cvd(a, b, kind):
+    """两种状态色模拟之后的 ΔE2000（CIEDE2000，与站内同一把尺）。"""
+    sa, sb = _sim_cvd(a, kind), _sim_cvd(b, kind)
+    return float(delta_E_CIE2000(
+        colour.XYZ_to_Lab(colour.sRGB_to_XYZ(sa)),
+        colour.XYZ_to_Lab(colour.sRGB_to_XYZ(sb))))
+
+
+def _ui_cvd_section():
+    """站自身配色的色觉安全体检：同一把尺，量的是**站点自己的状态色**。
+
+    本站对外承诺「红/绿/蓝色盲模拟后两两 ΔE2000 ≥ 5 才算色盲安全」，
+    而这把尺只量用户选的色——`--success` 绿与 `--danger` 红在绿色盲模拟下
+    的 ΔE2000 只有 1.45（深色）/ 2.23（浅色），绿色盲看这两颗几乎是同一颗
+    橄榄色，「通过」与「出错」在颜色上分不开。一个教人配色安全的站点，
+    自己的状态色过不了同一把尺子，说不过去。
+    """
+    css = strip_css_comments(io.open(TOK, encoding="utf-8").read())
+    _prim = dict(re.findall(r"(--p-[\w-]+)\s*:\s*(#[0-9A-Fa-f]{6})\s*;", css))
+    _missing = [n for pair in STATE_FG.values() for n in pair if n not in _prim]
+    if _missing:
+        fails.append("四族状态色的前景刻度缺失：" + "、".join(_missing))
+    else:
+        # 条件从数据推出来：状态色必须是四族，且前景刻度一个不缺。
+        # 写死 `check(..., True)` 就是恒真断言。
+        print(f"  ✓ 四族状态色的前景刻度齐全（{len(STATE_FG)} 族 × 2 主题）")
+        for _scope, _tier in (("dark", 0), ("light", 1)):
+            _vals = {k: color_math.hex2rgb(_prim[v[_tier]]) for k, v in STATE_FG.items()}
+            _bad = []
+            _detail = []
+            for _a, _b in CVD_PAIRS:
+                _worst = min(_de_cvd(_vals[_a], _vals[_b], k) for k in CVD_KINDS)
+                if _worst < CVD_THRESHOLD:
+                    _bad.append("%s↔%s 最小 ΔE %.2f" % (_a, _b, _worst))
+                _detail.append("%s↔%s %.2f" % (_a, _b, _worst))
+            _ok = not _bad
+            print(f"  {'✓' if _ok else '✗'} {_scope:5s} 主题：状态色两两在红/绿/蓝色盲下 "
+                  f"ΔE2000 ≥ {CVD_THRESHOLD:.0f}")
+            print("    " + " · ".join(_detail))
+            if not _ok:
+                fails.append("%s 主题：状态色两两 ΔE2000 不足——%s" % (_scope, "；".join(_bad)))
+
+_ui_cvd_section()
 
 print()
 if fails:

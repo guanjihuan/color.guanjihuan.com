@@ -1086,7 +1086,8 @@ function applySplit(pct, persist) {
   // 面板折叠状态（pal.sideOpen，'0' = 收起）；initSplit 已设好分栏比例
   if (store.get('pal.sideOpen', '1') === '0') setSideOpen(false, { skipFocus: true });
 
-  // 预览主图图型偏好（localStorage）；无记录时随配色自带 demo 图型
+  // 预览主图图型偏好（localStorage）；无记录时用默认折线
+  // （图型只由用户决定：配色自带的 demo 图型只作提示，见 05-preview.js 的 demoTypeOf）
   const savedType = store.get('pal.chartType', null);
   if (savedType && DEMO_TYPES.includes(savedType)) {
     state.chartType = savedType;

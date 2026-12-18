@@ -74,7 +74,7 @@ def scan(path):
     return problems
 
 # 路径锚在脚本自身，不锚当前工作目录：
-#   换个 cwd（CI 里 `cd tools`、本地 `cd tools && python css_comment_scan.py`）
+#   换个 cwd（换个 cwd、本地 `cd tools && python css_comment_scan.py`）
 #   就匹配到 0 个文件 → 退出码 0 —— 扫描静默变成空跑。tools/ 下别的脚本都锚 __file__。
 files = sorted(str(p) for p in (ROOT / 'assets' / 'css').glob('*.css'))
 if not files:

@@ -440,14 +440,16 @@
         </div>
         <!-- typebar + visbar 包进 .ctrlrow，面板够宽时并排一行（各条 margin 由行接管） -->
         <div class="ctrlrow">
-          <div class="typebar" title="切换预览图的类型；默认只显示一张图，可加一张对照图">
+          <div class="typebar" title="切换预览图的类型：你自己选、记住你的选择，不会随配色自动变">
             <span class="flabel" id="lblChartType">图表类型</span>
             <div id="typeToggle" class="seg roving" role="radiogroup" aria-labelledby="lblChartType">
               <!-- 首项必须自带 .on + aria-checked="true"：默认图型就是「折线」
-                                      （09-shell.js 的 chartType 默认值 / 色板自带的 demo 图型都是它）。
+                                      （09-shell.js 读不到 localStorage 记录时也是折线）。
                                       六项全 aria-checked="false" 且无 .on 的话，JS 跑起来后
                                       syncRovingTabindex 会兜住，但无 JS / JS 出错时这就是一个
-                                      没有任何选中项的 radiogroup（非法状态）。 -->
+                                      没有任何选中项的 radiogroup（非法状态）。
+                                      图型**只由用户选**：点色板 / 点色块都不会改这里的选中态
+                                      （配色自带的推荐图型另给一行提示，见 #demoHint）。 -->
               <button class="on" data-v="line" role="radio" aria-checked="true">折线</button>
               <button data-v="bar" role="radio" aria-checked="false">柱状</button>
               <button data-v="scatter" role="radio" aria-checked="false">散点</button>
@@ -455,6 +457,10 @@
               <button data-v="pie" role="radio" aria-checked="false">饼图</button>
               <button data-v="heatmap" role="radio" aria-checked="false">热图</button>
             </div>
+            <!-- 配色自带的推荐图型：只作提示，点它才切（图型条是设置，不能自己跳）。
+                 默认 hidden，由 updateCase 按当前预览对象的推荐值改写文案并显示；
+                 静态文案不能留空——空按钮没有可及名（audit_names.py 会报缺名）。 -->
+            <button id="demoHint" class="demohint" type="button" hidden>推荐图型</button>
           </div>
           <div class="visbar" title="预览该配色在色觉障碍 / 灰度打印下的效果；面板底部给出可辨识度分析；复制的代码不受影响">
             <span class="flabel" id="lblVision">视觉模拟</span>
@@ -712,5 +718,21 @@
 <script src="assets/js/08-overlays.js"></script>
 <script src="assets/js/09-shell.js"></script>
 <script src="assets/js/pwa.js"></script>
+
+<!-- 访客统计（自建 tracker）：async 加载，不阻塞渲染。
+     只在 http(s) 下加载——file:// 双击打开时 origin 是 null，
+     上报的跨域请求必被浏览器按 CORS 拦掉，控制台留下一条错误；
+     而本仓库把「全程无 JS 报错」当契约（tools/smoke_test_ui.py 等六条断言都靠它），
+     一条控制台错误就足以让那几份测试红。与 pwa.js 的 service worker 同一口径。 -->
+<script>
+(function () {
+  if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://stats.guanjihuan.com/tracker/tracker.min.js';
+  s.setAttribute('data-site-id', 'site_429c9ff0bcbc1c4f');
+  document.head.appendChild(s);
+})();
+</script>
 </body>
 </html>

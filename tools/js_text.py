@@ -172,7 +172,7 @@ def selftest():
     它只是安静地看着一份错的文本然后报「通过」（假绿里最安静的一种）。
 
     失败时直接抛 AssertionError：调用方在 import 时跑它，
-    脚本当场崩掉（CI 变红），而不是带着一个坏工具继续跑。
+    脚本当场崩掉（脚本变红），而不是带着一个坏工具继续跑。
     """
     for src, want in _CASES:
         got = strip_js_comments(src)

@@ -244,8 +244,8 @@ def site_families(data, strict: bool = False):
     """用 Node 跑站点真实的 hueFamilyOfRaw()，返回 [(来源, 名称, HEX, 色系)]。
 
     strict=True 时，取不到站点实现（缺 node / node 跑挂）**视为不通过**：
-    默认行为是「跳过逐色比对」并照常报「全部通过」——在 CI 里那等于
-    1623 色的三方比对根本没跑，作业照样绿灯。"""
+    默认行为是「跳过逐色比对」并照常报「全部通过」——本地跑那等于
+    1623 色的三方比对根本没跑，脚本照样绿。"""
     tmp_js = os.path.join(ROOT, ".tmp_hue_check.js")
     tmp_json = os.path.join(ROOT, ".tmp_hue_check.json")
     try:
@@ -326,7 +326,7 @@ def check(data, strict: bool = False):
             print(f"✓ 站点实现与参照实现逐色一致（{len(site)} 色，含名讳校正层）")
     else:
         # 非 strict 模式下「取不到站点实现」是允许的，但必须说清楚这一项没做，
-        # 否则 CI 里换个方式调用（本仓库的 CI 用 --strict）就悄悄变成空跑。
+        # 否则换个方式调用（不带 --strict）就悄悄变成空跑。
         print("  （未取到站点实现，逐色比对未执行）")
 
     # data.js 的分组键必须与判据一致
@@ -508,7 +508,7 @@ def main():
     import argparse
     ap = argparse.ArgumentParser(description="色系判据三方核对")
     ap.add_argument("--strict", action="store_true",
-                    help="取不到站点实现（缺 node）也算不通过（CI 用）")
+                    help="取不到站点实现（缺 node）也算不通过（跑全套时用）")
     args = ap.parse_args()
     data, _ = data_format.load(open(os.path.join(ROOT, "data.js"), encoding="utf-8").read())
     problems = check(data, strict=args.strict)

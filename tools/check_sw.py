@@ -3,7 +3,7 @@
 """sw.js 的行为体检（离线缓存的失败路径）。
 
 **为什么需要它**：sw.js 里有两处「失败了就整站打不开」的路，
-而它们都不会在正常网络下显形，CI 里也没有别的检查盯着：
+而它们都不会在正常网络下显形，也没有别的检查盯着：
 
 ① **写缓存失败会连累这次网络响应**。
    链条是 ``fetch(...).then(async resp => { ...; await c.put(...); return resp; })
@@ -34,8 +34,8 @@
   F. install 阶段：预缓存清单里缺一个文件 → install **不失败**（allSettled 兜底）。
 
 用法：
-    python tools/check_sw.py            # 缺 node 即不通过（CI 口径）
-    python tools/check_sw.py --allow-no-node   # 本机没装 node 时放行（CI 里不许）
+    python tools/check_sw.py            # 缺 node 即不通过（跑全套的口径）
+    python tools/check_sw.py --allow-no-node   # 本机没装 node 时放行（跑全套时不许）
 """
 
 import argparse
@@ -230,7 +230,7 @@ process.stdout.write(JSON.stringify(results));
 def main() -> int:
     ap = argparse.ArgumentParser(description="sw.js 行为体检")
     ap.add_argument("--allow-no-node", action="store_true",
-                    help="本机没装 node 时放行（CI 里不许用这个开关）")
+                    help="本机没装 node 时放行（跑全套时不许用这个开关）")
     args = ap.parse_args()
 
     if not SW.exists():
@@ -244,7 +244,7 @@ def main() -> int:
             print("· 本机没有 node，跳过 sw.js 体检（--allow-no-node）")
             return 0
         print("✗ 缺 node：sw.js 体检跑不了（判定为不通过）。")
-        print("  装一个 node，或加 --allow-no-node 放行（CI 里不许）。")
+        print("  装一个 node，或加 --allow-no-node 放行（跑全套时不许）。")
         return 1
 
     with tempfile.TemporaryDirectory() as td:

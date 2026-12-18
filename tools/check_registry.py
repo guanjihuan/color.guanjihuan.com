@@ -8,7 +8,7 @@
 粗组 SOURCE_GROUPS（来源下拉那一根轴）、分区顺序 PAL_SEC_ORDER、风格 STYLE_OF_GROUP。
 漏登记**不会报错**：显示名回落成 key、搜索搜不到、风格回落 academic、
 顺序排到末尾——页面照常渲染，只有浏览器控制台留一行 warn。
-CI 里没人看控制台，于是「新增一个来源库」这件事就只剩人记性在守，
+没人看控制台，于是「新增一个来源库」这件事就只剩人记性在守，
 这正是本仓库反复强调的「没人看守 = 迟早掉分」。
 
 怎么查：
@@ -18,7 +18,7 @@ CI 里没人看控制台，于是「新增一个来源库」这件事就只剩�
 
 用法：
     python3 tools/check_registry.py            # 核对
-    python3 tools/check_registry.py --strict   # 缺 node 也算不通过（CI 用）
+    python3 tools/check_registry.py --strict   # 缺 node 也算不通过（跑全套时用）
 """
 
 import argparse
@@ -267,7 +267,7 @@ def check_style_counts(counts):
 def main():
     ap = argparse.ArgumentParser(description="来源分区注册表核对")
     ap.add_argument("--strict", action="store_true",
-                    help="取不到站点实现（缺 node）也算不通过（CI 用）")
+                    help="取不到站点实现（缺 node）也算不通过（跑全套时用）")
     args = ap.parse_args()
 
     res = collect(strict=args.strict)
