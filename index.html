@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- viewport-fit 与安全区（说清楚为什么不加）：
+     本站**故意不加** viewport-fit=cover —— 不加的时候，iOS Safari 会自己把
+     页面内容内缩到安全区里（刘海 / home 指示条之外），内容本来就不会压到黑边。
+     加上 cover 才会让页面铺到物理屏幕边缘，那时 env(safe-area-inset-*) 才有值，
+     CSS 里那几条规则（浮层内缩进 / 展开把手右移 / toast 上移）才真的起作用。
+     本站的布局是「吸顶工具栏 + 卡片流」，铺到刘海底下反而难看，
+     所以维持不加：安全区由浏览器负责，CSS 里那几条 env() 规则留着当
+     「万一将来开了 cover」的兜底（在没开 cover 的浏览器上它们恒为 0，无副作用）。
+     ⚠ 别再把「env() 有值」当成「内容不会被压住」的证据——真正在保护内容的是
+     浏览器自己的内缩，不是这十几行 CSS。 -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 移动端浏览器地址栏 / 任务栏配色。
+          浏览器取的是「**第一条** media 匹配的 theme-color」，不是最后一条。
+          （HTML 规范与 Chrome/Firefox 的实现都是「按文档顺序取第一条匹配的」——
+            「跟随系统」那条标准写法之所以能工作，靠的就是这个「第一条」语义：
+            <meta media="(prefers-color-scheme: light)"> 写在前面、
+            <meta media="(prefers-color-scheme: dark)"> 写在后面。）
+          head 里只留**一条**不带 media 的 theme-color（它恒匹配、恒是浏览器用的那一条），
+          由脚本按站点当前主题改写：地址栏颜色跟着**页面**走，
+          而不是跟着**系统**走——页面是深色时地址栏就该是深色。
+          「跟随系统」模式下脚本会在系统深浅变化时跟着改（09-shell.js 监听
+          prefers-color-scheme 的 change 事件）。 -->
+<meta name="theme-color" content="#F2F5F7">
+<!-- 深色主题的地址栏色：值与 tokens.css 的 --p-slate-9 同源（= 深色 --bg）。
+          下面的内联脚本在样式表到达前就要写 theme-color，那时读不到 CSS 变量，
+          只能写死——写死的那份若是一份**副本**，改了 token 忘了改它，
+          移动端地址栏的颜色就会与页面底色对不上。
+          现在把这份值单独放进一条 meta：脚本读它，tools/check_tokens.py 也核对它，
+          两边不会各写一份。 -->
+<meta name="theme-color-dark" content="#0F131A">
+<!-- theme-color 的字面量也钉到 token 上。
+          meta 是 HTML 属性，拿不到 CSS 变量，所以这几处必须各写一份字面量；
+          守门脚本的作用就是让「字面量」与「token」不许各走各的：
+          theme-color = --p-gray-2（浅色 --bg，默认主题）· theme-color-dark = --p-slate-9（深色 --bg）。 -->
+<!-- CSS 未就绪窗口的画布底色：默认声明 light（默认主题就是浅色）。
+     下面的内联脚本在首帧前按解析结果把它改成 dark；脚本被 CSP 拦掉时
+     保持 light，与 CSS 基础层一致。 -->
+<meta name="color-scheme" content="light">
+<!-- 防闪白（FOUC）：主题判定前移到首帧之前。本站 CSS 以浅色为默认，
+          若等 body 末尾的 09-shell.js（前面还压着 data.js）才定主题，
+          深色用户会先看到一帧浅色。
+          判据与 09-shell.js initTheme 完全一致，改判据两处必须同步。
+          默认值是「浅色」——没存过偏好（pal.theme 不存在）就是浅色；
+          只有用户自己选过「跟随系统」（pal.theme = 'auto'，或存下的 ''）
+          才看系统偏好。
+          内联脚本只改**唯一那条** theme-color（不带 media 的那条）——
+          浏览器取的是「第一条 media 匹配的」，不带 media 的那条恒匹配，
+          就是浏览器实际用的那一条；脚本改它，地址栏颜色跟着**页面主题**走。 -->
+<script>
+(function () {
+  /* 偏好值：'dark' / 'light' / 'auto'（跟随系统）。
+     没存过（null）= 默认浅色；存下的 '' 就是「跟随系统」，按 auto 读。
+     判据与 09-shell.js initTheme 完全一致，两处必须同步。 */
+  var t = null;
+  try { t = JSON.parse(localStorage.getItem('pal.theme')); } catch (e) {}
+  if (t === '' || t === 'auto') t = 'auto';
+  else if (t !== 'light' && t !== 'dark') t = 'light';
+  var dark = t === 'dark' ||
+    (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  /* CSS 到达前的 UA 画布 / 表单控件配色也跟着解析结果走（默认 meta 是 light）。 */
+  var cs = document.querySelector('meta[name="color-scheme"]');
+  if (cs) cs.setAttribute('content', dark ? 'dark' : 'light');
+  /* 移动端浏览器框跟随**页面主题**：默认那条（不带 media）已经是浅色，
+     选中深色时才改成深色的底色（<meta name="theme-color-dark">，
+     与 tokens.css 的 --p-slate-9 同源，由 tools/check_tokens.py 核对）。
+     head 里只剩这一条 theme-color，脚本改的就是浏览器实际用的那一条
+     （浏览器取「第一条 media 匹配的」，不带 media 的恒匹配）。 */
+  if (dark) {
+    var m = document.querySelector('meta[name="theme-color"]');
+    var dk = document.querySelector('meta[name="theme-color-dark"]');
+    if (m && dk) m.setAttribute('content', dk.getAttribute('content') || '#0F131A');
+  }
+})();
+</script>
+<!-- 版本号唯一来源：改这里 + sw.js 的 CACHE_VERSION，两处必须一致（测试会校验） -->
+<meta name="app-version" content="v4.45.0">
+<title>GUAN 学术配色指南 — 论文常用颜色速查与复制</title>
+<meta name="description" content="学术论文绘图配色速查：多色组合 / 色阶 / 单色一页浏览，左键预览配色 / 明度阶（色阶卡预览整条），右键复制 HEX / RGB / 名称，附色盲模拟与投稿前配色体检。">
+<!-- 分享与 SEO：og / twitter / canonical。
+     分享到社交平台要有预览卡片，搜索引擎要有 canonical 指向。 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GUAN 学术配色指南">
+<meta property="og:title" content="GUAN 学术配色指南 — 论文常用颜色速查与复制">
+<meta property="og:description" content="学术论文绘图配色速查：多色组合 / 色阶 / 单色一页浏览，左键预览配色 / 明度阶（色阶卡预览整条），右键复制 HEX / RGB / 名称，附色盲模拟与投稿前配色体检。">
+<meta property="og:url" content="https://color.guanjihuan.com/">
+<meta property="og:image" content="https://color.guanjihuan.com/icons/icon-512.png">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="GUAN 学术配色指南 — 论文常用颜色速查与复制">
+<meta name="twitter:description" content="学术论文绘图配色速查：多色组合 / 色阶 / 单色一页浏览，附色盲模拟与投稿前配色体检。">
+<meta name="twitter:image" content="https://color.guanjihuan.com/icons/icon-512.png">
+<link rel="canonical" href="https://color.guanjihuan.com/">
+<!-- 图标：站点图标统一由 favicon.ico 派生（tools/build_icons.py），
+     这里只列各用途的入口。 -->
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/layout.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/pages.css">
+<link rel="stylesheet" href="assets/css/print.css">
+</head>
+<body>
+
+<!-- 跳过链接。工具栏（搜索 / 图片取色）+ 内容类型标签 + 筛选面板
+          （最多 9 组 radio 按钮）在结果区之前，键盘用户要按十几次 Tab 才到得了内容——
+          实测结果区网格是第 12–14 个可 Tab 元素。
+          读屏用户有「按地标跳转」，键盘用户没有，这枚链接补上这一条。
+          平时藏起来（.skip），获得焦点时才显形。
+
+          ⚠ href 只是**语义与无 JS 时的兜底**：整站状态都存在 hash 的参数里
+          （#tab=ramp&pal=…&q=…），直接跳到 #results 会触发 hashchange →
+          readHash() 把「不认识的 hash」当成「默认状态」→ 用户的搜索词 / 筛选 /
+          当前内容类型全被清空，地址栏还被改写掉（回退键也救不回来）。
+          所以点击由 JS 拦下（09-shell.js）：自己 focus + scroll，URL 一个字不动。 -->
+<a class="skip" href="#results" id="skipLink">跳到结果区</a>
+
+<header class="top">
+  <div class="wrap topin">
+    <!-- 品牌区整块是「返回首页」链接：图标与标题都可点。
+         href 是无 JS / 脚本停摆时的兜底（普通首页链接，中键新开、复制链接地址
+         这些浏览器默认能力照旧）；有 JS 时点击由 09-shell.js 拦下——浏览器对
+         「去掉 hash 的同址链接」会整页重载，改成清空 hash 走 hashchange 的
+         「空 hash = 状态回落默认」分支，与切标签页同一台状态机，不整页重载。 -->
+    <a class="brand" href="./" title="返回首页">
+      <span class="logo" aria-hidden="true"><img src="icons/icon-192.png" alt="" width="192" height="192" decoding="async"></span>
+      <div>
+        <h1>GUAN 学术配色指南</h1>
+        <p>论文配色速查 · 左键预览 · 右键复制 · 色盲模拟与投稿检查</p>
+      </div>
+    </a>
+    <div class="topctl">
+      <button id="themeBtn" title="切换颜色主题（浅色 / 深色 / 跟随系统）" aria-label="切换颜色主题">◐</button>
+      <button id="printBtn" title="打印当前页（色板可直接印出来贴在手边）" aria-label="打印当前页"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6V1.6h7V6"/><path d="M4.5 11.6h-2A1.6 1.6 0 0 1 1 10V7.6A1.6 1.6 0 0 1 2.6 6h10.8A1.6 1.6 0 0 1 15 7.6V10a1.6 1.6 0 0 1-1.6 1.6h-2"/><rect x="4.5" y="9.6" width="7" height="4.8"/></svg></button>
+      <button id="aboutBtn" title="关于本站：开发者信息与关于页链接">关于</button>
+    </div>
+  </div>
+</header>
+
+<!-- 统一视图：一个页面 + 一排内容类型标签 + 一套常驻筛选。
+          工具栏只有 搜索 / 图片取色；「看哪种粒度」是浏览的第一决策，由**标签栏**承担
+          （多色组合 / 色阶 / 单色）；
+          筛选面板只放当前类型的条件，一眼可见、点开即用，不必先点「筛选」。
+          结果区永远是一条扁平列表：没有二级分区、没有折叠、没有纵向多段堆叠。
+          URL hash 的 tab= 参数原样保留：旧链接 #tab=grad&cm=viridis 语义不变。 -->
+<!-- role="search"：工具栏夹在 <header> 与 <main> 之间，不属于任何地标（landmark），
+     读屏用户靠地标跳转时整条工具栏是「无所属」的一段（axe 的 region 规则会报）。
+     搜索框是典型的 search 地标——给它一个，读屏的「按地标跳转」列表里就有了。 -->
+<div class="topbar" id="topBar" role="search" aria-label="站内搜索">
+  <div class="wrap topbarin">
+    <!-- maxlength=100：搜索词要进 URL（分享 / 刷新靠它还原同一屏），
+                  而地址栏放不下无限长的词。只在写回时截断（slice(0,100)）、
+                  读回不截断的话，输入 124 字 → 链接只留 100 字 → 还原出来是**另一个**查询。
+                  现在输入框本身也限长：输入的、存进链接的、还原出来的，三者始终同一个词。 -->
+    <input type="search" id="curSearch" maxlength="100" aria-label="搜索当前内容类型的颜色与配色" placeholder="搜索当前类型：多色组合 / 色阶 / 单色，如 莫兰迪、viridis、月白、#1F77B4">
+    <!-- 🖼 是装饰性字形：读屏会把它念出来，语音控制念「图片取色」也对不上
+         （可见文字与可及名不一致，WCAG 2.5.3）。与页面里其它图标按钮同一套做法：
+         字形放进 aria-hidden 的 span，可见文字单独成段。 -->
+    <button class="fbtn" id="pickBtn" title="上传 / 粘贴一张论文图，提取主色并反查近似命名色与相近色板"><span class="ico" aria-hidden="true">🖼</span> 图片取色</button>
+  </div>
+</div>
+
+<main class="wrap">
+
+<!-- 内容类型标签栏：三种粒度是多选一的全局决策，先决定「浏览什么」，
+     再在下方筛选面板里挑该类型的条件。
+     标签上的数字 = 该类型当前搜索词下的命中数（无搜索词时是全库条数），零命中的 tab 变暗。
+     「只看收藏」跨粒度（收藏里既有色板也有单色），不是第四个 tab——
+     搭在标签行右端，打开时类型标签整体让位（变暗）。 -->
+<nav class="tabsbar" id="typeTabs" aria-label="内容类型">
+  <div class="fgroup typebtns roving" id="typeBtns" role="radiogroup" aria-label="内容类型">
+    <button class="fbtn on" data-v="pal" role="radio" aria-checked="true"
+            title="多色组合：一组颜色（3–51 色，多数 3–10 色），用作分类配色——论文里的「这条线用第 3 号色」">多色组合</button>
+    <button class="fbtn" data-v="ramp" role="radio" aria-checked="false"
+            title="色阶：一条连续渐变（9–11 个色标采样），用作连续量的映射——热图 / 密度图 / 顺序色">色阶</button>
+    <button class="fbtn" data-v="color" role="radio" aria-checked="false"
+            title="单色：一个颜色——中国传统色 / CSS 命名色 / xkcd 命名色，用作单点着色">单色</button>
+  </div>
+  <span class="fbspacer"></span>
+  <button class="fbtn" id="favOnlyBtn" aria-pressed="false"
+          title="只看收藏的内容（色板 + 单色，跨粒度；打开后类型标签暂时让位）"><span class="ico" aria-hidden="true">★</span> 只看收藏</button>
+</nav>
+
+<!-- 筛选面板（常驻展开）：只放**当前内容类型**的条件，两层结构：
+     ① 当前类型的专属条件（.fpscope[data-scope]，同一时刻只显示一块）
+        —— 多色组合分两行：① 取哪些、怎么排（用途 / 排序）
+                        ② 什么样的（色调 / 色数 / 色盲安全）
+        —— 选了「场景」时，场景方案面板紧跟在该条件下方
+     ② 底栏：已启用条件数 + ⟲ 清空全部（复制格式的选择在预览面板里） -->
+<section class="filterbar" id="filterBar" aria-label="筛选条件">
+  <div class="fbscopes">
+    <!-- 多色组合专属：用途 / 排序 / 色调 / 色数 / 色盲安全 -->
+    <div class="fpscope" data-scope="pal">
+      <!-- 来源 / 场景 / 排序 三组 .mselg（id/事件/URL 语义固定）
+                      **来源与场景合并成一个「用途」下拉**（选项由 06-palettes.js 的
+                      SCOPE_CATS 生成：9 个分类 + 全部；已分享出去的链接里带 src= / scn= 的，
+                      靠 06-palettes.js 的 RETIRED_CATS 与来源 / 场景映射还原原语义）。
+                      合并的是「入口」也是「内容」：
+                      每个分类同时收编对应的来源库色板与场景方案推荐的色板，分类之间有重叠。
+                      出处没有丢——卡片角标仍显示精确来源，来源名仍在搜索域里；
+                      src= / scn= 仍按原语义精确还原（下拉显示「自定义（旧链接）」）。 -->
+      <div class="fbrow" id="mrowSel">
+        <span class="mselg" data-msel="scope"><span class="flabel">用途</span><span class="fsel-wrap"><select class="fsel" id="curScope" aria-label="按用途分类筛选色板" title="来源与场景已合并成一根轴：每个分类同时收编对应的来源库色板与场景方案推荐的色板（分类之间有重叠，一张色板可以同时属于两类）"></select></span></span>
+        <span class="mselg" data-msel="sort"><span class="flabel">排序</span><span class="fsel-wrap"><select class="fsel" id="curSort" aria-label="多色组合排序方式" title="推荐顺序 = 策展优先、其后按来源与常用程度；其余按色数 / 名称 / 色盲安全度排（整张表一起排）"></select></span></span>
+      </div>
+      <div class="fbrow">
+      <!-- 「风格」（学术 / 国风 / 现代）这一组不设——它与「用途」轴
+                      是同一套切法（风格=现代 ≡ 用途{现代与流行色, 电影与插画配色, 美术馆藏画配色,
+                      网页与开发主题}，两者集合完全相同），两根同义的轴并排
+                      只会让人不知道该点哪个。风格词仍能搜（搜「学术」命中 142 张学术来源色板）。 -->
+      <div class="fgroup roving" id="curTone" role="radiogroup" aria-labelledby="lblTone">
+        <span class="flabel" id="lblTone">色调</span>
+        <button class="fbtn on" data-v="all" role="radio" aria-checked="true" title="不限制色调：徽标 = 清掉色调限制后还剩多少张（分不出色调档的色板不计入下面四档）">全部</button>
+        <button class="fbtn" data-v="soft" role="radio" aria-checked="false" title="低饱和灰调，耐看不刺眼（莫兰迪、seaborn deep 一类）">柔和</button>
+        <button class="fbtn" data-v="vivid" role="radio" aria-checked="false" title="高饱和，醒目抓眼（演示稿、科普海报）">鲜艳</button>
+        <button class="fbtn" data-v="light" role="radio" aria-checked="false" title="整体偏浅，适合浅底 / 大面积填充">浅色</button>
+        <button class="fbtn" data-v="deep" role="radio" aria-checked="false" title="整体偏深，适合深底 / 封面幻灯片">深色</button>
+      </div>
+      <div class="fgroup roving" id="curCount" role="radiogroup" aria-labelledby="lblCount">
+        <span class="flabel" id="lblCount">色数</span>
+        <button class="fbtn on" data-v="all" role="radio" aria-checked="true" title="不限制色数：徽标 = 清掉色数限制后还剩多少张">全部</button>
+        <button class="fbtn" data-v="3" role="radio" aria-checked="false">3 色</button>
+        <button class="fbtn" data-v="4" role="radio" aria-checked="false">4 色</button>
+        <button class="fbtn" data-v="5" role="radio" aria-checked="false">5 色</button>
+        <button class="fbtn" data-v="6-8" role="radio" aria-checked="false">6–8 色</button>
+        <button class="fbtn" data-v="9-10" role="radio" aria-checked="false">9–10 色</button>
+        <button class="fbtn" data-v="11+" role="radio" aria-checked="false">11 色+</button>
+      </div>
+      <div class="fgroup">
+        <button class="fbtn" id="cvdSafeBtn" aria-pressed="false" title="只看通过色盲安全审计的配色（红/绿/蓝色盲下两两最小 ΔE2000 ≥ 5）">色盲安全 ✓</button>
+      </div>
+      </div>
+    </div>
+    <!-- 单色专属：来源（中国传统色 / CSS 命名色 / xkcd 命名色）+ 排序 + 色系 + 明度 + 鲜艳度 + 白底可读
+                  面板分两行——
+                    第一行「取哪些 · 怎么排」：来源 + 排序
+                    第二行「什么样的」：色系（色样 + 族名 + 数量）+ 明度（浅 / 中 / 深）
+                  明度是一维新增的：色系答「什么颜色」，明度答「多亮多深」，
+                  与色系正交——选一个色进论文时「白底上画不画得出来」最常问，只有色系答不了。
+                  第三行「艳不艳 · 看不看得清」：鲜艳度（淡 / 适中 / 艳）+ 白底可读开关——
+                    明度答不了「是不是太艳了」（金与暗金明度差一大截、彩度却差不多），
+                    「白底可读」则把 chip 上那个对比度数字变成一个能点的筛选
+                    （对纯白底 ≥ 4.5，即 WCAG AA 正文线）。 -->
+    <div class="fpscope" data-scope="color">
+      <div class="fbrow">
+      <div class="fgroup roving" id="colSrc" role="radiogroup" aria-labelledby="lblColSrc2">
+        <span class="flabel" id="lblColSrc2">来源</span>
+        <button class="fbtn on" data-v="all" role="radio" aria-checked="true">全部</button>
+        <button class="fbtn" data-v="trad" role="radio" aria-checked="false" title="中国传统色 526 色（含拼音检索）">中国传统色</button>
+        <button class="fbtn" data-v="css" role="radio" aria-checked="false" title="CSS 命名色 148 个（含中文名；即 CSS Color 4 的官方色名）">CSS 命名色</button>
+        <button class="fbtn" data-v="xkcd" role="radio" aria-checked="false" title="xkcd 社区命名色 949 个——口语化名字最全，适合找「说不上正式名字」的颜色">xkcd 命名色</button>
+      </div>
+      <span class="mselg" data-msel="colsort"><span class="flabel">排序</span><span class="fsel-wrap"><select class="fsel" id="colSort" aria-label="单色排序方式" title="推荐顺序 = 基础色带（white / black / red …）→ 常用度 → 色系族 → 来源 → 名字，最常用的排最前；另有按色系族分块 / 名称 / 明度 / 鲜艳度 / 对白底对比度 / 色相环排（整张表一起排）"></select></span></span>
+      </div>
+      <div class="fbrow">
+      <div class="fgroup roving" id="colHue" role="radiogroup" aria-labelledby="lblColHue">
+        <span class="flabel" id="lblColHue">色系</span>
+      </div>
+      <div class="fgroup roving" id="colLight" role="radiogroup" aria-labelledby="lblColLight">
+        <span class="flabel" id="lblColLight">明度</span>
+        <button class="fbtn on" data-v="all" role="radio" aria-checked="true">全部</button>
+        <button class="fbtn" data-v="light" role="radio" aria-checked="false">浅色</button>
+        <button class="fbtn" data-v="mid" role="radio" aria-checked="false">中间调</button>
+        <button class="fbtn" data-v="deep" role="radio" aria-checked="false">深色</button>
+      </div>
+      </div>
+      <div class="fbrow">
+      <div class="fgroup roving" id="colChroma" role="radiogroup" aria-labelledby="lblColChroma">
+        <span class="flabel" id="lblColChroma">鲜艳度</span>
+        <button class="fbtn on" data-v="all" role="radio" aria-checked="true">全部</button>
+        <button class="fbtn" data-v="soft" role="radio" aria-checked="false">淡</button>
+        <button class="fbtn" data-v="mid" role="radio" aria-checked="false">适中</button>
+        <button class="fbtn" data-v="vivid" role="radio" aria-checked="false">艳</button>
+      </div>
+      <div class="fgroup">
+        <button class="fbtn" id="colReadableBtn" aria-pressed="false" title="只看对纯白底对比度 ≥ 4.5 的颜色（WCAG AA 正文线）——画在白底的论文图里看得清">白底可读 ✓</button>
+      </div>
+      </div>
+    </div>
+    <!-- 色阶专属：来源（哪来的——按 6 桶筛）/ 排序（怎么排）/ 类型（什么形，跨来源聚合）
+                  这一轴的按钮名是「来源」——它问的是「哪来的」，
+                  与多色组合 / 单色两个 tab 的「来源」同一口径；另一半仍是「类型」（什么形）。
+                  面板分成两行——与多色组合 / 单色两个 tab 同一套
+                  「一行 = 一类问题」的排法：第一行「取哪些 · 怎么排」（来源 + 排序），
+                  第二行「什么样的」（类型）。色阶页也有排序，234 条不必一条条扫过去。 -->
+    <div class="fpscope" data-scope="ramp">
+      <div class="fbrow">
+      <div class="fgroup roving" id="grCat" role="radiogroup" aria-labelledby="lblGrCat">
+        <span class="flabel" id="lblGrCat">来源</span>
+      </div>
+      <span class="mselg" data-msel="grsort"><span class="flabel">排序</span><span class="fsel-wrap"><select class="fsel" id="grSort" aria-label="色阶排序方式" title="推荐顺序 = 按来源常用度与类内常用度排；其余按名称 / 类型 / 明度跨度 / 级间色距 / 色盲安全度排（整张表一起排）"></select></span></span>
+      </div>
+      <div class="fbrow">
+      <div class="fgroup roving" id="grType" role="radiogroup" aria-labelledby="lblGrType">
+        <span class="flabel" id="lblGrType">类型</span>
+      </div>
+      <div class="fgroup">
+        <button class="fbtn" id="grCvdBtn" aria-pressed="false" title="只看色觉障碍下也分得清的色阶（红/绿/蓝色盲模拟后，非相邻档位之间的最小 ΔE2000 ≥ 5）">色盲安全 ✓</button>
+      </div>
+      </div>
+    </div>
+    <!-- 收藏视图专属：收藏类型（色板 / 单色）+ 导入导出 -->
+    <div class="fpscope" data-scope="fav">
+      <div class="fbrow">
+      <div class="fgroup roving" id="fvKind" role="radiogroup" aria-labelledby="lblFavKind">
+        <span class="flabel" id="lblFavKind">收藏类型</span>
+        <button class="fbtn on" data-v="all" role="radio" aria-checked="true">全部</button>
+        <button class="fbtn" data-v="pal" role="radio" aria-checked="false" title="收藏的多色组合（一组颜色）">色板</button>
+        <button class="fbtn" data-v="color" role="radio" aria-checked="false" title="收藏的单色（一个颜色）">单色</button>
+        <button class="fbtn" data-v="ramp" role="radio" aria-checked="false" title="收藏的色阶（一串连续色标）">色阶</button>
+      </div>
+      <div class="fgroup">
+        <button class="fbtn" id="favExportBtn" title="把收藏导出为 JSON 文件下载">导出</button>
+        <button class="fbtn" id="favImportBtn" title="从 JSON 文件导入收藏（与现有收藏合并，重复项自动跳过）">导入</button>
+      </div>
+      </div>
+    </div>
+  </div>
+  <div class="fbfoot">
+    <!-- 底栏只有「已启用条件数 + ⟲ 清空全部」。
+                  右键复制菜单里已有「复制 HEX / 复制 RGB / 复制 名称」逐项可选，
+                  再留一个全局档位是重复的负担：用户要先想好档位、再去菜单里点一遍。
+                  色块上的值固定显示 HEX，菜单第一项固定复制当前颜色
+                  （快捷项），格式的选择权全部交给菜单本身。 -->
+    <span class="fbspacer"></span>
+    <span class="fbstat" id="filterCnt" hidden></span>
+    <!-- 「清空全部」只此一处（条件条里不再重复放同一个按钮）；
+         没有生效条件时它会被藏掉（syncFilterButtons） -->
+    <button class="aclear" id="fpClear" title="清空所有筛选条件（含类型专属条件）" hidden><span class="ico" aria-hidden="true">⟲</span>清空全部</button>
+  </div>
+</section>
+
+<!-- 结果条（桌面端吸顶）：当前类型 + 命中数 + 已生效的条件（每条可单独撤销）。
+     面板里条件已经平铺可见，这条是「滚到列表深处时仍知道自己正在看什么」的摘要。 -->
+<div class="resbar" id="resBar">
+  <button type="button" class="restype" id="resTypeBtn" title="回到顶部标签栏切换内容类型">多色组合 ▴</button>
+  <span class="cnt" id="curCnt" aria-live="polite"></span>
+  <!-- 已生效条件条：常驻 DOM（不 hidden），空时内容为空。
+              整条带 hidden、靠 JS 显示/隐藏的话，live region 从「不可见」变「可见且有内容」，
+              多数读屏**不播报**；aria-label 又挂在没有 role 的 span 上（被 AT 忽略）。
+              改成 role=status + 常驻 DOM：条件变化时内容被替换，读屏会念出来。
+              里面的 × 按钮是可聚焦的，播报与焦点会互相打架，故 aria-atomic=true，
+              一次只念整条。 -->
+  <span class="activebar" id="curActive" role="status" aria-live="polite" aria-atomic="true"></span>
+  <!-- 「投稿配色规范 10 条」是全站唯一的规范入口，但那 10 条钉在整页底部：
+       结果越长离它越远（单色页要往下滚四十多屏），页面上还没有一处链到它。
+       这里给一枚常驻按钮点过去，规范区再给一枚「↑ 回到结果」跳回来。 -->
+  <button type="button" class="ruleslink" id="rulesLinkBtn"
+          title="跳到页面底部的「投稿配色规范 10 条」">投稿配色规范 10 条</button>
+</div>
+
+<!-- 最近复制：全局条（不属任何类型），放在结果区之前 -->
+<div class="recent" id="recentBar" hidden>
+  <span class="rlabel">最近复制</span>
+  <span class="rlist" id="recentList" style="display:contents"></span>
+  <button class="rclear" id="recentClear" title="清空最近复制记录">清空</button>
+</div>
+
+<div id="curEmpty" hidden></div>
+
+<!-- 全局分栏：左栏 .appMain 放结果区，右栏 .curSide 是全站常驻的实时预览面板，
+     中间 .splitter 可拖拽调宽。结构直接写成最终 DOM，不再由 JS 运行时搬移。
+     预览面板收起后出现在内容区右缘的展开把手 #sideReopen 也是静态元素 -->
+<div class="appLayout" id="appLayout">
+<div class="appMain" id="results" tabindex="-1">
+
+<!-- ===== 结果区：一次只显示一个内容类型，内部是扁平列表 =====
+          结果区没有二级分区，也没有任何 <details> 折叠。
+          容器 id 是 #curGrid / #trGroups / #grWrap / #nmGroups / #fvBody，
+          JS 与测试里的选择器不用跟着改。 -->
+<section id="tab-pal" aria-labelledby="hTabPal">
+  <h2 class="sr-only" id="hTabPal">多色组合结果</h2>
+  <!-- 结果区里没有「场景方案面板」（#scenePanel）——
+              选了「场景」后列出各细场景的用法说明 + 推荐配色 / 色阶 chip 的那一块。
+              它的推荐色板 chip 就是下面结果区的卡片（重复），推荐色阶在色阶页搜场景词
+              就能命中，用法说明并进了「场景」下拉的悬停提示。 -->
+  <div class="palgrid" id="curGrid"></div>
+</section>
+
+<section id="tab-ramp" hidden aria-labelledby="hTabRamp">
+  <h2 class="sr-only" id="hTabRamp">色阶结果</h2>
+  <div class="cmgrid" id="grWrap"></div>
+</section>
+
+<section id="tab-color" hidden aria-labelledby="hTabColor">
+  <h2 class="sr-only" id="hTabColor">单色结果</h2>
+  <div id="colGroups"></div>
+</section>
+
+<!-- 收藏视图：「只看收藏」开关打开时显示（跨粒度：色板卡 + 单色片） -->
+<section id="tab-fav" hidden aria-labelledby="hTabFav">
+  <h2 class="sr-only" id="hTabFav">我的收藏</h2>
+  <div id="fvBody"></div>
+</section>
+
+</div><!-- /.appMain -->
+
+    <!-- 分隔条：贴在预览面板左缘，鼠标拖拽 / 键盘方向键都能调（aria 属性由 initSplit 同步）。
+         方向键的方向 = 分隔条移动的方向：← 手柄左移（预览变宽）· → 手柄右移（预览变窄），
+         与鼠标拖拽一致；Home / End 到两端。aria-valuenow 记的是「预览面板占百分之多少」。 -->
+    <div id="splitter" class="splitter" role="separator" aria-orientation="vertical"
+         aria-label="调整预览面板宽度（← 加宽预览 / → 收窄预览，Shift 加速，Home / End 到两端）"
+         aria-valuemin="25" aria-valuemax="75" aria-valuenow="38" tabindex="0"></div>
+
+    <aside class="curSide" aria-label="实时预览面板">
+      <div class="case">
+        <div class="chead">
+          <h2>实时预览</h2>
+          <span class="pname" id="demoName" aria-live="polite"></span>
+          <span class="panelbtns">
+            <span class="quickcp" role="group" aria-label="整组快捷复制" title="一键复制整组颜色（Python 列表写法，可直接粘进代码）">
+              <button id="cpAllHex" title="整组 HEX 列表复制，如 ['#D62728', '#1F77B4', …]">复制 HEX</button>
+              <button id="cpAllRgb" title="整组 RGB 列表复制，如 ['rgb(214, 39, 40)', …]">复制 RGB</button>
+            </span>
+            <!-- 「收起预览面板」不放在「整组快捷复制」组里：那一组的可及名只说了复制，
+                 按组导航的读屏用户会在「快捷复制」组里撞见一枚收起面板的按钮。
+                 组名要罩得住组里每一枚按钮——它自己出去单放，但四枚按钮仍作为
+                 一个整体换行（面板窄时不能拆散了排）。 -->
+            <button id="sideToggle" class="sidebtn" aria-expanded="true" aria-controls="appLayout" title="收起预览面板（点卡片列表右侧的把手可再展开）"><span class="ico" aria-hidden="true">⇥</span> 收起</button>
+            <!-- 分栏比例「恢复默认宽度」。分隔条只能拖、不能复位，
+                                手动调歪之后想回默认 62/38 只能一格格按方向键——这里给一个一键入口。
+                                已在默认比例时置 aria-disabled（不是 disabled：禁用会把焦点扔回 body）。 -->
+            <!-- aria-label 必须**包含可见文字**（WCAG 2.5.3 Label in Name）：
+                 可见文字是「⟲ 默认宽」——无障碍名若只写「恢复默认宽度」，
+                 念出来与看到的不一致（语音控制用户念「默认宽」也对不上），
+                 axe-core 报 label-content-name-mismatch。
+                 无障碍名 = 可见文字 + 括注（把「默认宽」这三个字展开成一句话，
+                 状态说明仍在 title 里，读屏会作为描述一并播报）。 -->
+            <button id="splitReset" class="splitreset" type="button" aria-disabled="true"
+                    aria-label="⟲ 默认宽（恢复默认宽度）" title="已是默认宽度（内容 62% / 预览 38%）">⟲ 默认宽</button>
+          </span>
+        </div>
+        <!-- typebar + visbar 包进 .ctrlrow，面板够宽时并排一行（各条 margin 由行接管） -->
+        <div class="ctrlrow">
+          <div class="typebar" title="切换预览图的类型；默认只显示一张图，可加一张对照图">
+            <span class="flabel" id="lblChartType">图表类型</span>
+            <div id="typeToggle" class="seg roving" role="radiogroup" aria-labelledby="lblChartType">
+              <!-- 首项必须自带 .on + aria-checked="true"：默认图型就是「折线」
+                                      （09-shell.js 的 chartType 默认值 / 色板自带的 demo 图型都是它）。
+                                      六项全 aria-checked="false" 且无 .on 的话，JS 跑起来后
+                                      syncRovingTabindex 会兜住，但无 JS / JS 出错时这就是一个
+                                      没有任何选中项的 radiogroup（非法状态）。 -->
+              <button class="on" data-v="line" role="radio" aria-checked="true">折线</button>
+              <button data-v="bar" role="radio" aria-checked="false">柱状</button>
+              <button data-v="scatter" role="radio" aria-checked="false">散点</button>
+              <button data-v="area" role="radio" aria-checked="false">面积</button>
+              <button data-v="pie" role="radio" aria-checked="false">饼图</button>
+              <button data-v="heatmap" role="radio" aria-checked="false">热图</button>
+            </div>
+          </div>
+          <div class="visbar" title="预览该配色在色觉障碍 / 灰度打印下的效果；面板底部给出可辨识度分析；复制的代码不受影响">
+            <span class="flabel" id="lblVision">视觉模拟</span>
+            <div id="visToggle" class="seg roving" role="radiogroup" aria-labelledby="lblVision">
+              <button data-v="normal" class="on" role="radio" aria-checked="true">正常</button>
+              <button data-v="deutan" role="radio" aria-checked="false">绿色盲</button>
+              <button data-v="protan" role="radio" aria-checked="false">红色盲</button>
+              <button data-v="tritan" role="radio" aria-checked="false">蓝色盲</button>
+              <button data-v="gray" role="radio" aria-checked="false">灰度</button>
+            </div>
+          </div>
+        </div>
+        <div class="casefigs" id="caseFigs">
+          <figure>
+            <span id="caseA"></span>
+            <button class="zoomfig" id="zoomA" title="全屏放大查看（Esc 关闭）" aria-label="全屏放大预览">⤢</button>
+            <figcaption id="capA"></figcaption>
+          </figure>
+        </div>
+        <div class="caseaside">
+          <div class="casedots" id="demoDots"></div>
+          <div class="codewrap open" id="codeDrawer">
+            <!-- 格式下拉放在**折叠区外面**（条头行）——收起时也能看见并切换格式。
+                                  下拉若在 codebody 里，body 收起就整个看不见，「选格式」这件事被藏没了。
+                                  29 种格式 chip 排不下窄栏 → 用原生 select + optgroup 分组
+                                  （与筛选面板「来源 / 场景 / 排序」同一套 .fsel 样式）；
+                                  原生控件自带键盘 / 读屏 / 移动端下拉，比自造 radiogroup 更省事也更稳。 -->
+            <div class="codebar">
+              <span class="chl">代码</span>
+              <span class="fsel-wrap">
+                <select class="fsel codefsel" id="codeFmt" aria-label="代码格式"></select>
+              </span>
+              <button class="cpcode" id="cpColors">复制</button>
+              <span class="chr" id="codeMeta"></span>
+              <button class="codetoggle" id="codeHead" aria-expanded="true" aria-controls="codeBody">
+                <span class="chev" aria-hidden="true">▾</span>
+                <span class="sr-only">收起代码</span>
+              </button>
+            </div>
+            <div class="codebody" id="codeBody">
+              <pre class="code" id="demoCode"></pre>
+            </div>
+          </div>
+        </div>
+        <!-- 体检区在面板底部——图附近只留图；选中「视觉模拟」后，
+                          可辨识度分析（结论 + 混淆色对 + ΔE/ΔL* 数值 + 建议）才在这里出现 -->
+        <!-- 体检区加上 role=status —— 选完视觉模拟，面板底部会多出一整段
+                          结论（可区分性 / 混淆色对 / ΔE / 怎么改）。它若只是个普通 div，
+                          读屏用户切完色觉模拟**什么也听不到**，不知道自己这组色在绿色盲下会混淆。
+                          与 #curActive（条件条）同一套做法：role=status + aria-live=polite。 -->
+        <div class="visinfo" id="visInfo" role="status" aria-live="polite" hidden></div>
+      </div>
+    </aside>
+
+</div><!-- /.appLayout -->
+
+<!-- 面板收起后的展开把手：sticky 在视口右缘中部，文案跟随当前预览对象（setSideOpen 控制） -->
+<!-- 把手上的可见文字是「‹ 预览 · <当前预览对象名>」，可及名却写死成
+          「展开实时预览面板」——语音控制念「预览 经典科研四色」对不上，
+          也没说清展开的是哪一个。名字改为由 JS 按可见文字同步（同 #splitReset 的做法）。 -->
+<button id="sideReopen" hidden aria-label="展开实时预览面板" aria-controls="appLayout"></button>
+
+<!-- 投稿配色规范：固定在整页底部（不属色板分区，也不随筛选消失） -->
+<section id="rulesSec" aria-labelledby="rulesTitle">
+  <div class="subhead">
+    <div class="shtext">
+      <h2 id="rulesTitle">投稿配色规范 <span class="gn">10 条硬规则</span></h2>
+      <p>投期刊、写论文最容易踩的配色坑，对照自己的图型逐条检查</p>
+    </div>
+    <button type="button" class="backlink" id="rulesBackBtn" title="回到上方的结果列表">↑ 回到结果</button>
+  </div>
+  <div class="rules">
+    <div class="rule"><div class="rn">01</div><div class="rb">
+      <b>折线不超过 8 条</b>
+      <p>折线图超过 8 条就该拆成多幅小图（分面 facet）或换一种编码方式；继续加色没有用，线一多，读者干脆放弃追踪。</p></div></div>
+    <div class="rule"><div class="rn">02</div><div class="rb">
+      <b>定性 / 顺序 / 发散三种色阶不混用</b>
+      <p>类别用定性色板；数值大小用越深越大的顺序色阶；有正负、零点有意义的量（如异常值）用中间浅、两端深的发散色阶。</p></div></div>
+    <div class="rule"><div class="rn">03</div><div class="rb">
+      <b>发散色阶必须以 0 为中点</b>
+      <p>发散色阶的中间色要落在真正的「中性值」上；数据没有天然的 0（如富集倍数）时，先把它变成有 0 的形式（如取 log2），再上色阶。</p></div></div>
+    <div class="rule"><div class="rn">04</div><div class="rb">
+      <b>不要让颜色独自承载信息</b>
+      <p>除了颜色，再给每条系列配上不同的线型或标记形状，能加文字标注就加；不要用红绿直接表示「好 / 坏」。</p></div></div>
+    <div class="rule"><div class="rn">05</div><div class="rb">
+      <b>先看灰度版本</b>
+      <p>投稿前把图转成灰度检查一遍：灰度下<b>任意两种颜色</b>的明度差（ΔL*）都不小于 10，才算真的分得开。</p></div></div>
+    <div class="rule"><div class="rn">06</div><div class="rb">
+      <b>图内文字按最终尺寸定字号</b>
+      <p>按最终印刷尺寸定字号：缩到位后文字仍要 ≥ 7 pt，与背景的对比度不低于 4.5:1。</p></div></div>
+    <!-- 投稿配色规范共 10 条。前六条讲的是「多条曲线」「色板类型」「发散中点」
+                  「别只靠颜色」「灰度」「文字」；后四条讲的是**另外四类图型**——
+                  分布图、热图与矩阵、地图、表格。
+                  每一条都写成「怎么判断 + 怎么改」，不是一句口号。 -->
+    <div class="rule"><div class="rn">07</div><div class="rb">
+      <b>分布图用同一色相，不给每组一个色相</b>
+      <p>箱线图 / 小提琴图 / 蜂箱图里，各组本来就按<b>位置</b>排开、横轴也写着组名，
+         颜色再分一遍是多余的——全图用同一色相即可；要突出某一组，就只把它提亮，其余压成中性灰。</p></div></div>
+    <div class="rule"><div class="rn">08</div><div class="rb">
+      <b>热图按数据分布选色阶，别用彩虹</b>
+      <p>热图要是 99% 的格子都落在同一个颜色上，说明色阶没配合数据分布——长尾先取对数或截断极端值；
+         不要用彩虹色阶（jet / rainbow），它会在没有跳变的地方造出「假的边界」；相关矩阵的对角线全等于 1，<b>留白</b>即可。</p></div></div>
+    <div class="rule"><div class="rn">09</div><div class="rb">
+      <b>地图：连续量用顺序色阶，类别才用定性色</b>
+      <p>行政区填色（choropleth）表达的是数值大小，用一根由浅到深的顺序色阶（越深越大）；
+         只有按类别填色才用不同色相。边界线只负责指位置，统一固定成中性深灰，别再让它表达第二件事。</p></div></div>
+    <div class="rule"><div class="rn">10</div><div class="rb">
+      <b>表格里的底色不是数据色</b>
+      <p>表格的隔行底色只是帮眼睛找行，不是数据，用中性灰就好；真要让它表达信息（比如高亮显著的结果），
+         必须<b>另加一个符号</b>（★ / 加粗 / 边框）——表格一般没有图例，光看颜色没人知道它指什么。</p></div></div>
+  </div>
+</section>
+
+</main>
+
+<!-- 来源说明：不在页面上显示（内容在 README 的「数据来源与核对」一节）。
+     但 DOM 里保留、只在打印时显示——印出来的纸面色卡要能溯源，
+     别人才能核对这份色卡是从哪来的。
+     显示与排版规则见 assets/css/print.css。 -->
+<footer>
+  <p>传统色来自 <a href="https://zhongguose.com/" target="_blank" rel="noopener">中国色</a> · 期刊色板来自 <a href="https://nanx.me/ggsci/" target="_blank" rel="noopener">ggsci</a> · 命名色与 <a href="https://matplotlib.org/stable/gallery/color/named_colors.html" target="_blank" rel="noopener">Matplotlib 官方数据</a>核对（xkcd 949 色取自 matplotlib <code>XKCD_COLORS</code>，原始色卡由 Randall Munroe 制作）</p>
+  <p>色觉模拟采用 Machado et al. (2009) 矩阵 · 仅供投稿前自检参考</p>
+</footer>
+
+<!-- 近似色浮层（右键菜单「查近似色」，或点卡片 ≋ 按钮打开） -->
+<div class="simwrap" id="simWrap" hidden>
+  <div class="simpop" role="dialog" aria-modal="true" aria-label="近似色查找">
+    <div class="sh">
+      <!-- 近似色浮层需要一个标题，下面的分组名直接用 h4 —— h3/h4 都跳过了 h2。
+                      这里补一个视觉隐藏的 h2，下面的分组名改用 h3，层级就连上了。
+                      （放在 .sh 里而不是 #simBody：后者的 innerHTML 由 JS 整体重写。） -->
+      <h2 class="sr-only">近似色</h2>
+      <i id="simTargetSwatch"></i>
+      <b id="simTargetHex"></b>
+      <small>的近似色（CIE ΔE2000，按相似度排序，左键预览明度阶，右键打开复制菜单）</small>
+      <button class="x" id="simClose" title="关闭（Esc）" aria-label="关闭近似色查找">✕</button>
+    </div>
+    <div id="simBody"></div>
+    <div class="shint">提示：ΔE &lt; 1 肉眼难分辨；&lt; 5 为近似色。桌面右键色块 → 菜单里点「查近似色」，或点卡片右上的 ≋ 按钮即可打开。</div>
+  </div>
+</div>
+
+<!-- 全屏放大预览浮层（点预览图右上 ⤢ 打开） -->
+<div class="zoomwrap" id="zoomWrap" hidden>
+  <div class="zoompop" role="dialog" aria-modal="true" aria-label="全屏预览">
+    <div class="zh">
+      <h2>全屏预览</h2>
+      <span class="pname" id="zoomName"></span>
+      <button class="x" id="zoomClose" title="关闭（Esc）" aria-label="关闭全屏预览">✕</button>
+    </div>
+    <div class="typebar" style="margin-top:0">
+      <span class="flabel" id="lblZoomType">图表类型</span>
+      <div id="typeToggleB" class="seg roving" role="radiogroup" aria-labelledby="lblZoomType">
+        <!-- 同 #typeToggle：默认图型是「折线」，首项自带选中态 -->
+        <button class="on" data-v="line" role="radio" aria-checked="true">折线</button>
+        <button data-v="bar" role="radio" aria-checked="false">柱状</button>
+        <button data-v="scatter" role="radio" aria-checked="false">散点</button>
+        <button data-v="area" role="radio" aria-checked="false">面积</button>
+        <button data-v="pie" role="radio" aria-checked="false">饼图</button>
+        <button data-v="heatmap" role="radio" aria-checked="false">热图</button>
+      </div>
+    </div>
+    <div class="casefigs" id="zoomFigs"></div>
+  </div>
+</div>
+
+<!-- 收藏导入浮层（选文件后先预览再确认，避免直接覆盖/引入脏数据） -->
+<div class="simwrap" id="impWrap" hidden>
+  <div class="simpop" role="dialog" aria-modal="true" aria-label="导入收藏">
+    <div class="sh">
+      <b role="heading" aria-level="2">导入收藏</b>
+      <small id="impMeta"></small>
+      <button class="x" id="impClose" title="关闭（Esc）" aria-label="关闭导入浮层">✕</button>
+    </div>
+    <div id="impBody"></div>
+    <div class="shint" id="impHint"></div>
+    <div class="impbtns">
+      <button class="fbtn" id="impCancel">取消</button>
+      <button class="fbtn on" id="impConfirm">确认导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 图片取色浮层（上传 / 粘贴论文图 → 提取主色 → 反查近似命名色与相近色板） -->
+<div class="simwrap" id="pickWrap" hidden>
+  <div class="simpop" role="dialog" aria-modal="true" aria-label="图片取色">
+    <div class="sh">
+      <b role="heading" aria-level="2">图片取色</b>
+      <small>从论文图中提取主色，反查近似命名色与相近色板</small>
+      <button class="x" id="pickClose" title="关闭（Esc）" aria-label="关闭图片取色">✕</button>
+    </div>
+    <div>
+      <div id="pickDrop" tabindex="0" role="button" aria-label="选择或粘贴图片">
+        <p><b>点击选择图片</b>，或把图片直接拖到这里</p>
+        <p class="pd2">也可以 Ctrl+V 粘贴截图 · 图片仅在本地处理，不会上传</p>
+        <input type="file" id="pickFile" accept="image/*" aria-label="选择图片用于取色" hidden>
+      </div>
+      <div id="pickResult" hidden>
+        <canvas id="pickCanvas" width="200" height="150"></canvas>
+        <div class="pickpro" id="pickProp" title="各主色在图中的占比（按像素计）"></div>
+        <div class="picksw" id="pickSw"></div>
+        <div class="picksec">
+          <h3>近似命名色</h3>
+          <div id="pickNamed"></div>
+        </div>
+        <div class="picksec">
+          <h3 id="pickPalsTitle">相近色板（全站色板库）</h3>
+          <div id="pickPals"></div>
+        </div>
+        <div class="impbtns">
+          <button class="fbtn" id="pickRe">换一张</button>
+          <button class="fbtn on" id="pickApply" title="把提取的主色登记为临时色板，可在预览面板看图、导出代码">应用到预览 ✓</button>
+        </div>
+      </div>
+    </div>
+    <div class="shint">提取算法：中位切分（median-cut）取占比最高的 6 色，近似色为 CIE ΔE2000 最近邻，相近色板按双向距离（拟合 + 半数未覆盖惩罚）在全站色板里取前 3。会话内有效，刷新后消失。</div>
+  </div>
+</div>
+
+<!-- 关于浮层（页头右上「关于」打开）：复用 .simwrap/.simpop 那套 aria-modal 机制
+     （焦点圈闭与归还、层叠排序、滚动锁定都在 08-overlays.js 的公共实现里）。 -->
+<div class="simwrap" id="aboutWrap" hidden>
+  <div class="simpop" role="dialog" aria-modal="true" aria-label="关于">
+    <div class="sh">
+      <b role="heading" aria-level="2">关于</b>
+      <small>GUAN 学术配色指南</small>
+      <button class="x" id="aboutClose" title="关闭（Esc）" aria-label="关闭关于浮层">✕</button>
+    </div>
+    <p>开发者：<b>guanjihuan</b></p>
+    <p><a href="https://www.guanjihuan.com/about" target="_blank" rel="noopener">https://www.guanjihuan.com/about</a></p>
+  </div>
+</div>
+
+<div id="ctxMenu" class="ctxmenu" role="menu" aria-label="颜色操作" hidden></div>
+
+<!-- 复制 / 收藏等操作的即时反馈。role=status + aria-live=polite：
+          视觉用户看到右下角那条提示，读屏用户若只切 .show 类就**什么都收不到**
+          （没有任何 live region 语义），
+          「已复制 #D62728」对他们等于静默失败。 -->
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+
+<script src="data.js"></script>
+<!-- ============ 资产加载顺序即依赖顺序（拆成多文件，仍是零构建） ============
+   色彩科学(01) → 存储(02) → 复制通道(03) → 代码生成(04) → 预览/案例面板(05)
+   → 精选页(06) → 集合页(07) → 浮层(08) → 壳层/统一视图(09) → PWA 注册
+   经典 <script>（非 module）：file:// 双击可用，顶层作用域共享 -->
+<script src="assets/js/01-color-science.js"></script>
+<script src="assets/js/02-store.js"></script>
+<script src="assets/js/03-clipboard.js"></script>
+<script src="assets/js/04-codegen.js"></script>
+<script src="assets/js/05-preview.js"></script>
+<script src="assets/js/06-palettes.js"></script>
+<script src="assets/js/07-collections.js"></script>
+<script src="assets/js/08-overlays.js"></script>
+<script src="assets/js/09-shell.js"></script>
+<script src="assets/js/pwa.js"></script>
+</body>
+</html>

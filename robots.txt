@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# 站点只有一个页面（内容全在页内筛选），站点地图指的就这一个 URL
+Sitemap: https://color.guanjihuan.com/sitemap.xml

@@ -1,0 +1,493 @@
+/* ===== 页面层（各内容类型专属的样式） =====
+   放「只属于某一页/某一类型」的样式：单色 chip 网格与 chip 本体、色阶条 .cmb、
+   近似色浮层、图片取色浮层、右键复制菜单、页脚；可复用组件在 components.css。 */
+/* 注意：加载顺序 tokens → base → layout → components → pages → print，
+   本文件在 components.css 之后加载，同特异性下本文件的规则胜。 */
+
+/* ===== 单色 chip 网格 =====
+   结果区是一条扁平 chip 网格：色系筛选（筛选面板里的色系色点）就是分组工具本身。 */
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(118px, 100%), 1fr)); gap: var(--sp-8); }
+@media (min-width: 1600px) { .chips { grid-template-columns: repeat(auto-fill, minmax(min(136px, 100%), 1fr)); gap: var(--sp-9); } }
+/* content-visibility: auto 让浏览器跳过视口外的绘制与布局（整表重绘 114ms → 51ms），
+   contain-intrinsic-size 给出估算高度，滚到哪渲染哪。
+   估算值取内容盒高（102.94px）而不是边框盒：按边框盒实测值（104.94）填会多占
+   2px/枚，1623 枚累计约 3.2kpx，长列表里的锚点跳转会落点偏移。 */
+.chip {
+  content-visibility: auto; contain-intrinsic-size: auto 102.94px;
+  position: relative;   /* 锚定色块右上角的操作按钮组 */
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md);
+  overflow: hidden; cursor: pointer; transition: transform .12s var(--ease), box-shadow .12s var(--ease); box-shadow: var(--shadow);
+}
+.chip:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.chip .box {
+  height: 54px; position: relative;
+  /* 给色块一圈不透明描边（--swatch-ring）：单色库里有纯白和几十个近白色，
+     印在白底卡片上就是「空格」，看着像这枚 chip 没渲染出来。 */
+  box-shadow: inset 0 0 0 1px var(--swatch-ring);
+}
+/* 拼音贴在色块左上角：右上角让给 ★ / ⧉ 两个操作钮（chip 没有标题行，
+   色块就是它的「头部」）。拼音是辅助信息，宽度按操作组让出的空间收，最长的一截省略。 */
+.chip .box .py {
+  position: absolute; top: 3px; left: 6px; right: 54px; font-size: var(--fs-xs); letter-spacing: 0.4px;
+  /* 必须不透明：拼音是画在色块上的文字，对比度 = 标签色与色块色的对比度。
+     textOn()（01-color-science.js）按等对比度交叉点挑白字还是近黑字，保证的是
+     全不透明时全库 5001 个色值 ≥4.5:1（实测最差 4.50:1）；压了透明度就过不了。 */
+  opacity: 1; font-style: italic; pointer-events: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.chip .lab { padding: var(--sp-5) var(--sp-8) var(--sp-6); }
+.chip .lab .n { font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip .lab .n b { color: var(--danger); font-size: var(--fs-xs); font-weight: 500; margin-left: var(--sp-4); }
+.chip .lab .v { display: flex; align-items: center; gap: var(--sp-5); font-size: var(--fs-xs); color: var(--muted); font-family: var(--font-mono); white-space: nowrap; overflow: hidden; }
+.chip .lab .v .vv { overflow: hidden; text-overflow: ellipsis; }
+.chip .lab .v .cr {
+  flex-shrink: 0; font-size: var(--fs-xs); padding: 0 var(--sp-4); border-radius: var(--r-sm); font-weight: 600;
+  background: var(--bg-soft); color: var(--muted);
+}
+.chip .lab .v .cr.good { background: var(--success-bg); color: var(--success); }
+
+/* ===== 近似色 / 导入 / 图片取色浮层 ===== */
+/* 模态浮层开着时锁住背景滚动（body.modal-open 由 08-overlays.js 加上）：
+   遮罩不是滚动容器，滚轮落在遮罩空白处会冒泡到文档、把背景长页面滚走，
+   而焦点被圈在浮层里——读屏用户听到浮层内容，眼睛看到的却是滚走的背景。
+   滚动条消失的横向跳动由 JS 用 body 的 padding-right 补回（见 lockPageScroll）。 */
+body.modal-open { overflow: hidden; }
+.simwrap {
+  position: fixed; inset: 0; z-index: var(--z-modal); background: var(--scrim);
+  backdrop-filter: blur(3px);
+  display: grid; place-items: center;
+  /* 内缩进让开刘海与 home 指示条 */
+  padding: var(--sp-20);
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(20px + env(safe-area-inset-left, 0px));
+  padding-right: calc(20px + env(safe-area-inset-right, 0px));
+}
+.simwrap:not([hidden]) .simpop { animation: popin .18s var(--ease); }
+.simpop {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-xl);
+  box-shadow: var(--shadow-pop);
+  /* 宽度用 min(560px, 100%)，同 .zoompop 的理由：.simwrap 自带 20px 内边距
+     （叠安全区），vw 不含它，两者相加会顶出视口（320px 实测右缘 321px）。 */
+  width: min(560px, 100%);
+  max-height: 84vh;
+  max-height: 84dvh;   /* 移动端按真实可视区算 */
+  overflow-y: auto; padding: var(--sp-16) var(--sp-18) var(--sp-18); scrollbar-width: thin;
+}
+/* 图片取色浮层更宽：容纳占比条与色板反查结果 */
+#pickWrap .simpop { width: min(640px, 100%); }
+/* 关于浮层里的外链：与品牌区链接同一副长相（accent 色 + 点状下划线），
+   不穿浏览器默认的蓝底下划线外套；键盘焦点走全局 a[href]:focus-visible 描边 */
+#aboutWrap a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+#aboutWrap a:hover { border-bottom-style: solid; }
+#pickDrop {
+  border: 1.5px dashed var(--line2); border-radius: var(--r-lg); background: var(--bg-soft);
+  padding: var(--sp-26) var(--sp-16); text-align: center; cursor: pointer; color: var(--muted); font-size: var(--fs-md);
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+#pickDrop:hover, #pickDrop:focus-visible, #pickDrop.drag { border-color: var(--accent); color: var(--ink); background: var(--accent-bg); }
+#pickDrop p { margin: 0 0 var(--sp-4); }
+#pickDrop .pd2 { font-size: var(--fs-sm); color: var(--faint); }
+#pickCanvas { width: 100%; max-width: 320px; border: 1px solid var(--line); border-radius: var(--r-md); display: block; margin: 0 auto 10px; }
+.pickpro { display: flex; height: 10px; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line); margin-bottom: var(--sp-10); }
+.picksw { display: flex; gap: var(--sp-8); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.picksw .psw {
+  width: 64px; cursor: pointer; text-align: center; border: 1px solid var(--line);
+  border-radius: var(--r-md); overflow: hidden; background: var(--card); padding: 0;
+  font-family: inherit; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.picksw .psw:hover { border-color: var(--accent); transform: translateY(-1px); }
+.picksw .psw i { display: block; height: 30px; box-shadow: inset 0 0 0 1px var(--swatch-ring); }
+.picksw .psw small { display: block; font-size: var(--fs-xs); padding: var(--sp-2) 0; color: var(--ink); font-family: var(--font-mono); }
+.picksec { margin-top: var(--sp-12); }
+.picksec h3 { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin: 0 0 var(--sp-6); }
+#pickNamed, #pickPals { display: flex; gap: var(--sp-6); flex-wrap: wrap; }
+#pickNamed .pn {
+  display: inline-flex; align-items: center; gap: var(--sp-5); font-size: var(--fs-xs); padding: var(--sp-2_5) var(--sp-8) var(--sp-2_5) var(--sp-3);
+}
+#pickNamed .pn:hover { border-color: var(--accent); background: var(--accent-bg); }
+#pickNamed .pn i { width: 16px; height: 16px; border-radius: var(--r-pill); border: 1px solid var(--swatch-ring); display: inline-block; }
+#pickNamed .pn small { color: var(--faint); font-family: var(--font-mono); }
+#pickPals .pp {
+  display: inline-flex; align-items: center; gap: var(--sp-6); font-size: var(--fs-xs); padding: var(--sp-3) var(--sp-9);
+}
+#pickPals .pp:hover { border-color: var(--accent); background: var(--accent-bg); }
+#pickPals .pp .sw { display: inline-flex; border-radius: var(--r-pill); overflow: hidden; border: 1px solid var(--swatch-ring); }
+#pickPals .pp .sw i { width: 10px; height: 10px; display: inline-block; }
+#pickPals .pp small { color: var(--faint); }
+.simpop .sh { display: flex; align-items: center; gap: var(--sp-10); margin-bottom: var(--sp-10); }
+.simpop .sh i { width: 26px; height: 26px; border-radius: var(--r-sm); border: 1px solid var(--swatch-ring); flex-shrink: 0; }
+.simpop .sh b { font-size: var(--fs-base); font-family: var(--font-mono); }
+.simpop .sh small { color: var(--muted); font-size: var(--fs-sm); }
+.simpop .sh .x {
+  margin-left: auto; border: 1px solid var(--line); background: var(--card); border-radius: var(--r-sm);
+  width: 26px; height: 26px; cursor: pointer; color: var(--muted); font-size: var(--fs-md); line-height: 1;
+}
+.simpop .sh .x:hover { color: var(--accent); border-color: var(--accent); }
+.simpop h3 {
+  font-size: var(--fs-sm); color: var(--muted); font-weight: 600; margin: var(--sp-12) 0 var(--sp-7);
+  display: flex; align-items: center; gap: var(--sp-8);
+}
+.simpop h3::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.simgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: var(--sp-7); }
+.simitem {
+  display: flex; align-items: center; gap: var(--sp-8); padding: var(--sp-6) var(--sp-8);
+  border-radius: var(--r-md);   /* 近似色条目是列表项，不是胶囊按钮 */
+  text-align: left;
+}
+.simitem:hover { border-color: var(--accent); box-shadow: var(--shadow-lg); }
+.simitem i { width: 22px; height: 22px; border-radius: var(--r-sm); flex-shrink: 0; border: 1px solid var(--swatch-ring); }
+.simitem .si { min-width: 0; }
+.simitem .si .n { font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.simitem .si .d { font-size: var(--fs-xs); color: var(--muted); font-family: var(--font-mono); }
+.simpop .sempty { color: var(--muted); font-size: var(--fs-sm); padding: var(--sp-10) 0; }
+.simpop .shint { font-size: var(--fs-sm); color: var(--faint); margin-top: var(--sp-12); }
+
+/* ===== 色阶条 =====
+   注意：CSS 注释文本里不能出现「星号+斜杠」序列——它会提前终止注释，
+   把下面的 .cmgrid/.cmb/.strip 规则整段吞掉，视觉塌陷而 DOM 断言测不出。 */
+/* min(310px, 100%) 让列宽上限跟着容器走：minmax(310px, 1fr) 在容器比 310px 窄时
+   会把网格撑到 310px 宽、内容区出现横向滚动条（分隔条可把内容列拖到 25%，
+   1200px 视口下内容列只剩 283px，实测 clientWidth 287 / scrollWidth 310）。 */
+.cmgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap: var(--sp-11); }
+@media (min-width: 1600px) { .cmgrid { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); } }
+.cmb {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: var(--sp-9) var(--sp-11) var(--sp-11); box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.cmb:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+/* 当前预览的整条色阶：与 .pal.on 同一套选中语言（accent 描边 + 外发光）。 */
+.cmb.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 18px var(--accent-glow); }
+.cmb .cmrow { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-8); margin-bottom: var(--sp-6); }
+/* 操作组仍贴右缘：标题行改从左排之后，靠它自己的 margin 顶到右边 */
+.cmb .cmrow .ops { margin-left: auto; }
+.cmb .cmn { font-size: var(--fs-sm); font-weight: 600; font-family: var(--font-mono); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 类型徽标（顺序 / 发散 / 定性 / 循环 / 彩虹型 / 设计系统）：
+   弱化处理——名字才是主角，徽标只补一句「这是什么形」。 */
+.cmb .cmtype {
+  margin: 0; flex-shrink: 0;
+  color: var(--muted); background: var(--bg-soft); border-color: var(--line); font-weight: 500;
+}
+/* 操作组（★ 收藏 / ⧉ 复制）贴在色阶条右上角：.cmrow 已是 space-between 的两栏
+   （名字 | 操作组），这里不用再定位；外观与显影规则全在 components.css 的 .ops。 */
+/* strip 高 26px：上下各有一道 1px 边框而盒模型是 border-box，26px 时色标本体
+   正好 24px（WCAG 2.5.8 最小目标尺寸；色标彼此紧邻，间距例外不适用）。 */
+.cmb .strip { display: flex; height: 26px; border-radius: var(--r-sm); overflow: hidden; cursor: pointer; border: 1px solid var(--line); }
+.cmb .strip .s {
+  flex: 1; transition: transform .1s var(--ease);
+  /* 给色标一圈不透明描边：色阶的浅端（Greys / Blues 的最浅一档）在白底卡片上
+     会糊成一片白，看上去像色阶断了一截。 */
+  box-shadow: inset 0 0 0 1px var(--swatch-ring);
+}
+.cmb .strip .s:hover { transform: scaleY(1.3); }
+
+/* ===== 右键复制菜单 ===== */
+.ctxmenu {
+  position: fixed; z-index: var(--z-menu); min-width: 216px; max-width: 320px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop); padding: var(--sp-5);
+  /* 菜单纵向可滚动：最长的一项有九项 + 三条分隔线（≈320px 高），视口比它还矮时
+     （横屏手机 / 拉窄的窗口）overflow:hidden 会把多出来的几项直接切掉。 */
+  max-height: calc(100vh - 16px); overflow: hidden auto; overscroll-behavior: contain;
+  animation: ctxin .13s var(--ease);
+}
+@keyframes ctxin { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .ctxmenu { animation: none; } }
+.ctxmenu button {
+  display: flex; width: 100%; align-items: baseline; gap: var(--sp-10); text-align: left;
+  border: none; background: none; padding: var(--sp-7) var(--sp-9); border-radius: var(--r-md); cursor: pointer;
+  font-family: inherit; font-size: var(--fs-sm); color: var(--ink); line-height: 1.35;
+}
+/* 菜单项的悬停 / 键盘焦点：底色换 --accent-bg、文字换 --accent。 */
+/* 注意：焦点时不能抹掉轮廓——菜单项是 role="menuitem"，键盘用 ↑↓ 在里面走，
+   而 --accent-bg(#202C3C) 与 --card(#181E25) 对比约 1.1:1，只靠底色看不出来；
+   轮廓用 --focus-ring（与全站 button:focus-visible 同一套），内缩 2px 不挤内容。 */
+.ctxmenu button:hover:not(:disabled), .ctxmenu button:focus-visible { background: var(--accent-bg); color: var(--accent); }
+.ctxmenu button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+/* 禁用态用 --disabled-fg 而不是 --faint：--faint 会被 prefers-contrast: more 提到
+   --muted，用户主动要求更高对比度时禁用项反而比正常文字更显眼，语义正好拧了；
+   --disabled-fg 是固定档位，高对比度下也不变亮。 */
+.ctxmenu button:disabled { color: var(--disabled-fg); cursor: default; }
+.ctxmenu .ch {
+  margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-xs);
+  color: var(--faint); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ctxmenu button:hover:not(:disabled) .ch, .ctxmenu button:focus-visible .ch { color: var(--accent); }
+.ctxmenu hr { border: none; border-top: 1px solid var(--line); margin: var(--sp-4) var(--sp-6); }
+/* 色块长按（触屏）时不要触发系统文本选择 / iOS 呼出菜单 */
+.chip .box, .pal .sw .c, .cmb .strip .s, .casedots i, .psw, .simitem, .pn, .recent .rchip {
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+}
+
+/* ===== toast / footer ===== */
+#toast {
+  position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%) translateY(20px);
+  /* bottom 叠上安全区下沿——刘海屏的 home 指示条正好压在这条提示上。 */
+  bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+  background: var(--toast-bg); color: var(--toast-fg); padding: var(--sp-9) var(--sp-20); border-radius: var(--r-md);
+  font-size: var(--fs-md); opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); z-index: var(--z-toast);
+  box-shadow: var(--shadow-2); max-width: 80vw;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+/* 出错的提示条：整条换成 danger 族（淡底 + 同色字 + 同色描边）。
+   中性提示是「深底白字」的浮条，错误提示换成淡红底——一眼能分出成败，
+   而且用的是状态色三件套里现成的 danger-bg / danger / danger-line。 */
+#toast.err { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-line); }
+#toast i.ok {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--success);
+  margin-right: var(--sp-7); vertical-align: 1px;
+}
+/* 页脚（来源说明）不在页面上显示，但 DOM 里保留：打印纸面色卡时要能溯源
+   （见 print.css 的 footer 规则），这里只负责「屏幕上别出现」。 */
+footer {
+  display: none;
+}
+
+@media (max-width: 680px) {
+  .palgrid { grid-template-columns: repeat(auto-fill, minmax(min(178px, 100%), 1fr)); }
+  .chips { grid-template-columns: repeat(auto-fill, minmax(min(102px, 100%), 1fr)); }
+  .cmgrid { grid-template-columns: 1fr; }
+  /* 收藏分区的导出/导入操作条里内容换行。 */
+  /* 品牌区按 0 基准收缩：flex-wrap 先按 max-content 假想尺寸分行，只给 min-width:0
+     仍会把主题/打印按钮挤到第二行；flex:1 1 0 后按钮留在第一行，页头 66px。 */
+  .topin .brand { flex: 1 1 0; }
+  .topin { padding-top: var(--sp-11); padding-bottom: var(--sp-9); }
+  .case { padding: var(--sp-13) var(--sp-13) var(--sp-12); }
+}
+@media (max-width: 419px) {
+  .palgrid { grid-template-columns: 1fr; }
+}
+
+/* ===== 窄屏：预览面板变成顶部吸顶条（--peek-h = 38vh），列表在下方滚动 =====
+   手机上浏览列表是主任务：吸顶条只留主图 + 体检条，不再占满屏幕 */
+@media (max-width: 1000px) {
+  /* 吸顶条高 38vh：100vh 是浏览器栏完全收起时的视口高，地址栏一滑出实际可视区
+     就变矮，吸顶条会超出屏幕底部；dvh 是「动态视口高度」，老内核不认
+     height:dvh，@supports 整块不生效，落回 38vh。
+     32vh 只装得下「标题行 + 主图」，两排控件（114px）会整条落在条外。 */
+  :root { --peek-h: 38vh; }
+  @supports (height: 100dvh) { :root { --peek-h: 38dvh; } }
+  /* 主图高度预算（--peek-chart-h）：条高 − 控件行占位 − 图上方的标题行 − 间隙。
+     控件行钉在条底：73px（两行控件 61 + 下内边距 12）+ 1px 上边框 = 74px；
+     图的顶边 = 面板内边距 + 标题行 + 间距（≤480：79；≥481：51），再留 8px 间隙。 */
+  :root { --peek-chart-h: calc(var(--peek-h) - 161px); }
+  /* 用 flex column 而不是 grid 两行：flex 项的包含块 = 容器内容盒，吸顶行程能走满整列；
+     grid 单行区域高度只有一行，吸顶会被行高卡住（实测行为依赖实现） */
+  .appLayout { display: flex; flex-direction: column; align-items: stretch; }
+  .appMain { order: 0; }
+  .curSide {
+    order: -1;                    /* 面板排在列表上方（order 需要 flex/grid） */
+    position: sticky; top: var(--stack-h, 52px); z-index: var(--z-peek);
+    height: var(--peek-h); max-height: var(--peek-h); flex: 0 0 auto; width: 100%;
+    padding-left: 0;
+    background: var(--bg);        /* 不透明：列表从面板下方滚过时不能透出来 */
+    border-bottom: 1px solid var(--line);
+    container-type: normal;       /* 宽度固定，容器查询无意义 → 回到基础样式 */
+  }
+  .curSide .case {
+    height: 100%; max-height: none; overflow-y: auto;
+    border-radius: 0; border-left: none; border-right: none; box-shadow: none;
+  }
+  .splitter { display: none; }   /* 窄屏不分栏，也拖不了 */
+  /* 窄屏没有左右分栏，「恢复默认宽度」无的放矢：预览条占满整宽，
+     比例参数在这一档根本不参与布局。 */
+  .case .chead .splitreset { display: none; }
+  /* 结果条在窄屏不吸顶：吸顶位留给预览面板（38vh 预览条），否则两者打架 */
+  .resbar { position: static; background: none; backdrop-filter: none; padding: var(--sp-4) 0; }
+  /* 窄屏结果条要换行（「投稿配色规范」那枚钮放不下），
+     这时它不再靠右顶格——自己一行孤零零挂在右端像误入的元素，
+     改成接在条件 chip 后面，从左边起排。
+     条件条也不再撑满整行（撑满了会把钮挤到下一行）。 */
+  .ruleslink { margin-left: 0; }
+  .resbar .activebar { flex: 0 1 auto; }
+  /* 面板内重排：吸顶条里要先看到主图 */
+  .curSide .case { display: flex; flex-direction: column; }
+  .curSide .caseaside { display: contents; }   /* 色点/代码块提升为 .case 的直接子项 */
+  .curSide .chead { order: 1; }
+  .curSide .casefigs { order: 2; }
+  .curSide .visinfo { order: 6; }   /* 体检区跟图走（窄屏粘性条里紧跟控件，比代码块更早看到） */
+  .curSide .codewrap { order: 7; }
+  .curSide .casedots { order: 8; }
+  /* ===== 吸顶条版面：三处硬伤的解法 =====
+     ① 主图被条裁掉：图的比例固定 330:185，条只有 32–38vh 高却能涨到 1000px 宽，
+        平板档图被下沿切掉。改成按高度定尺寸——图高 = 条高 − 标题行 − 控件行 − 间隙，
+        再由比例反推图宽，图永远整张可见。 */
+  /* ② 控件行整条落在条外：改成钉在条的下沿（order 9 的最后一个流元素 +
+     position: sticky; bottom: 0），条里滚动的是代码 / 色点，从它背后滚过去，
+     控件行给不透明底色（--bg）压住滚过来的内容。 */
+  /* ③ 底缘渐隐糊在按钮上：撤掉渐隐，滚动提示由控件行的不透明底色与上边框承担。 */
+  .curSide .ctrlrow {
+    order: 9;                       /* 流里的最后一项 → sticky 才钉得住 */
+    position: sticky; bottom: 0; z-index: 2;
+    flex-direction: column; flex-wrap: nowrap;  /* typebar/visbar 在 .ctrlrow 内 */
+    background: var(--bg);          /* 不透明：压住从背后滚过来的代码 / 色点 */
+    border-top: 1px solid var(--line);
+    margin-top: 0;                  /* 上边框就是分隔线，不必再留一段外边距 */
+    padding-bottom: var(--sp-12);
+  }
+  /* 控件行与条底之间不能留缝：面板的下内边距（12–16px）留出的缝里会露出代码块的
+     上沿（实测 600×900 条底那条缝里是 #codeBody，看着像渲染残影）。
+     面板的下内边距收掉，这点空间让给控件行自己的 padding-bottom。 */
+  .curSide .case { padding-bottom: 0; }
+  .curSide .ctrlrow .visbar, .curSide .ctrlrow .typebar { flex-shrink: 0; }
+  /* 分段按钮收窄一档（内边距 10px → 7px）：控件行要只有两行（每条控件一行），
+     否则它自己就撑到 114–166px，吸顶条根本放不下。 */
+  .curSide .seg { gap: var(--sp-2); }
+  .curSide .seg button { padding: var(--sp-3) var(--sp-7); }
+  /* 图注（「折线图」）在吸顶条里是冗余信息：标题行已经写着配色名，
+     控件行里的「图表类型」也标着当前图型。藏掉它给主图让出 24px。 */
+  .curSide .casefigs figcaption { display: none; }
+  /* 主图按高度定尺寸（见上面①）：宽度上限由高度预算反推。 */
+  .curSide .casefigs figure {
+    max-width: min(100%, calc(var(--peek-chart-h) * 330 / 185));
+  }
+  .curSide pre.code { max-height: 26vh; max-height: 26dvh; overflow: auto; }
+  .curSide .case { scrollbar-width: thin; }
+  /* 面板收起态在窄屏同样生效：flex column 下直接不渲染右栏 */
+  .appLayout.sideclosed .curSide { display: none; }
+}
+/* ≥481px：标题行收成一行（25px），主图因此比 ≤480 档多 28px 高。
+   配色名过长时省略号截断而不是把标题行撑到两行——一折行，图的高度预算就失准。 */
+@media (min-width: 481px) and (max-width: 1000px) {
+  :root { --peek-chart-h: calc(var(--peek-h) - 133px); }
+  .curSide .chead { flex-wrap: nowrap; }
+  .curSide .chead .pname {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+}
+/* ≤370px：控件行放不下「图表类型」四个字 + 六枚按钮（需 305px，可用宽只有
+   254–304px），按钮组折行会让控件行变成三、四行，吸顶条又装不下。
+   这档把组名藏起来（按钮文字已自解释），藏的是视觉，aria-labelledby 仍指向组名，
+   视觉隐藏用 clip 而非 display:none。 */
+@media (max-width: 370px) {
+  /* 页头唯一的 <h1>（「GUAN 学术配色指南」）在 320px 下被单行截断成
+     「GUAN 学术配…」——品牌名被切一半，而它恰是整页唯一的 h1。
+     字号收一档（19→16px）让它在最窄档位放得下；上面的单行截断规则
+     保留作兜底（万一以后品牌名变长，宁可省略号也不挤掉右侧按钮）。
+     顺带把 logo 缩 4px 给标题让位——38px 圆标在 320 宽里不是不能瘦。 */
+  .brand h1 { font-size: var(--fs-lg); }
+  .brand .logo { width: 34px; height: 34px; }
+  /* 字号收一档 + logo 收窄后 320px 仍差 4px——放得下就整行显示，
+     放不下让标题**自己折行**（h1 折行只是品牌区长高一行，
+     不会把 .topctl 挤掉行：按钮组 flex-shrink:0，缩的是文字列）。
+     副标题 <p> 的截断保持不动——那条才是当初为按钮不掉行立的规矩。 */
+  .brand h1 { white-space: normal; }
+  .curSide .ctrlrow .flabel {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+}
+
+/* ===== 横屏矮视口恢复左右分栏 =====
+   手机横屏（844x390 等）下 38vh 吸顶条只剩 ~125px，主图和体检条全塞不下；
+   竖着分两栏反而放得下（实测内容 491px + 预览 301px）。
+   写在 ≤1000 纵向 flex 段之后以覆盖同特异性的 display/order/height。 */
+@media (max-width: 1000px) and (orientation: landscape) and (max-height: 500px) {
+  .appLayout { display: grid; }
+  .appMain { min-width: 0; }
+  .curSide {
+    /* 吸顶位要把结果条算进去：横屏矮视口里结果条也恢复成 sticky，
+       面板吸在「吸顶区 + 结果条」下方，两者不吸在同一处。 */
+    position: sticky; top: calc(var(--stack-h, 52px) + var(--resbar-h, 0px));
+    /* 高度必须是确定值而不是 auto：下方 .case 的 height:100% 要按它解析，
+       auto 算不出确定高度，.case 撑到内容全高、overflow-y:auto 随之失效，
+       代码抽屉的下半截钉死在吸顶框外面。写法与 max-height 同源（vh 前置、dvh 覆盖）。 */
+    height: calc(100vh - var(--stack-h, 52px) - var(--resbar-h, 0px) - 14px);
+    height: calc(100dvh - var(--stack-h, 52px) - var(--resbar-h, 0px) - 14px);
+    max-height: calc(100vh - var(--stack-h, 52px) - var(--resbar-h, 0px) - 14px);
+    max-height: calc(100dvh - var(--stack-h, 52px) - var(--resbar-h, 0px) - 14px);
+    width: auto; order: 0;
+    padding-left: 0;
+    background: var(--bg);
+    border-bottom: none;
+    /* 恢复容器查询：这里把布局还原成桌面的左右分栏，预览面板又是一块会变宽的栏
+       （不还回来的话，@container side 的断点在横屏下永远不生效）。 */
+    container-type: inline-size;
+  }
+  .curSide .case { height: 100%; }
+  /* 把竖屏窄屏段削掉的「面板外壳」还回来：竖屏段把 .case 压成无边框方块
+     （面板横跨整屏贴着屏幕边，不该有圆角和投影），横屏段换回左右分栏后，
+     面板重新变成桌面那样的一栏，外壳却还留着竖屏的削法（实测 844×390 下
+     border-radius: 0px、box-shadow: none，像一块没画完的方块）。 */
+  .curSide .case {
+    border-radius: var(--r-lg);
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    box-shadow: var(--shadow-lg);
+  }
+  /* 结果条同理：竖屏段把它改成 position:static（吸顶位让给预览条），
+     横屏恢复左右分栏后吸顶反而挡事——但完全不吸顶更糟：列表很长时滚到深处，
+     「在看哪一类 / 命中多少 / 哪些条件在生效」全看不见。 */
+  .resbar {
+    position: sticky; top: var(--stack-h, 52px); z-index: var(--z-resbar);
+    background: var(--surface-sticky); backdrop-filter: blur(8px);
+  }
+  /* 分隔条在这里恢复：横屏矮视口恢复的是左右两栏（.appLayout 回到 grid），
+     而 --split-n 仍是用户在桌面拖出来的值（pal.split，25–75）——拖到 25% 的用户
+     内容栏只剩四分之一，屏上却没有分隔条可调。两栏之间有 12px 缝隙，命中区放得下。 */
+  .splitter { display: block; }
+  /* 面板内重排也回到桌面形态（撤销上方 order 链）：order 撤销了，
+     flex-direction 也要撤销——否则 typebar 与 visbar 仍竖着叠，与桌面形态不一致。 */
+  /* 面板内重排回到桌面形态，但主图与控件行的前后调了个个儿：块级布局换不了顺序，
+     改回 flex 纵列后把主图提到控件行前面（标题行 73 + 图 148 = 221px，整张图
+     留在面板里）。flex-shrink:0 是关键，否则面板一有固定高就把图挤扁。 */
+  .curSide .case { display: flex; flex-direction: column; }
+  .curSide .case > * { flex-shrink: 0; }
+  /* .caseaside 是面板的直接子项（代码抽屉 + 色点），必须一起给 order：不给就是 0，
+     会排到 order 1 的标题行前面——代码块顶到面板最上头，主图整个看不见
+     （实测 844×390：代码块在 338，主图 647，面板底 612）。 */
+  .curSide .caseaside { display: block; order: 5; }
+  .curSide .chead { order: 1; }
+  .curSide .casefigs { order: 2; }
+  .curSide .ctrlrow { order: 3; }
+  .curSide .visinfo { order: 4; }
+  .curSide .ctrlrow { flex-direction: row; flex-wrap: wrap; }
+  /* 把竖屏吸顶条那段「钉底」的版面改动还回来：横屏恢复的是桌面形态，
+     控件行钉在条底会盖住代码与色点。
+     主图高度预算（--peek-chart-h）在横屏没有意义：390px 高时 38vh = 148px，
+     减去预算 161px 得负数，max-width: min(100%, 负值) 会把图压成 0 宽。 */
+  .curSide .ctrlrow {
+    position: static; background: none; border-top: none; margin-top: var(--sp-10);
+  }
+  .curSide .case { padding-bottom: var(--sp-16); }   /* 桌面下内边距 */
+  .curSide .casefigs figure { max-width: 460px; }   /* 桌面基础值（layout.css） */
+  .curSide .casefigs figcaption { display: block; } /* 图注在整列面板里仍有用 */
+  .curSide .chead { flex-wrap: wrap; }              /* 标题行回到「按钮组可换行」 */
+  .curSide .chead .pname {                          /* 配色名回到「可换行、不截断」 */
+    min-width: auto; overflow: visible; text-overflow: clip; white-space: normal;
+  }
+  .curSide .seg button { padding: var(--sp-3) var(--sp-10); }
+  .curSide .ctrlrow .flabel {
+    position: static; width: auto; height: auto; margin: 0; overflow: visible;
+    clip: auto; white-space: nowrap;
+  }
+  .curSide pre.code { max-height: 40vh; max-height: 40dvh; }
+  /* 横屏矮视口面板内溢出很大（844×390 实测内容 533px / 可视 ~322px），
+     没有提示会让人以为图就是全部——底部渐隐提示恢复（比竖屏 28px 窄）。 */
+  .curSide::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 20px;
+    background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none;
+  }
+
+  /* ===== 横屏：把页面头部压薄 =====
+     横屏矮视口的问题是纵向：390px 高里页头(76) + 工具栏(52) + 标签栏(33) +
+     筛选面板(119) + 结果条(33) = 313px，内容区起点 373px —— 首屏只剩 17px。
+     这里只压外围的纵向留白，不动任何一条筛选条件的可见性。 */
+/* 页头缩 logo、去副标题（76 → 49px），筛选面板收紧 padding / 行距 / 胶囊内边距
+   （119 → 91px）：实测内容起点 373 → 321px，首屏可见 17 → 69px。
+   筛选条件一项都没藏——不用整行横向滚动：那会把四个条件组整体推到屏幕外。 */
+  header.top .topin { padding-top: var(--sp-8); padding-bottom: var(--sp-8); }
+  header.top .brand .logo { width: 30px; height: 30px; }
+  header.top .brand h1 { font-size: var(--fs-lg); }
+  header.top .brand p { display: none; }
+  .tabsbar { margin-bottom: var(--sp-8); }
+  .filterbar { padding: var(--sp-9) var(--sp-12) var(--sp-8); gap: var(--sp-7); }
+  .fbscopes .fpscope { gap: var(--sp-6) var(--sp-12); }
+  .fbscopes .fbrow { gap: var(--sp-5) var(--sp-12); }
+  .fbscopes .fgroup { gap: var(--sp-4); }
+  .fbscopes .fgroup .fbtn { padding: var(--sp-3) var(--sp-8); }
+  .fbscopes .fgroup .fc { margin-left: var(--sp-3); padding: 0 var(--sp-3); }
+  .resbar { padding: var(--sp-4) 0; margin-bottom: var(--sp-8); }
+}

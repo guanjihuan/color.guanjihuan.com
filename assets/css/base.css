@@ -1,0 +1,462 @@
+/* ===== 基础层（reset 与元素基样式） =====
+   只放「重置 + 元素基样式 + 通用控件」，组件样式在 components.css，
+   页面级样式在 pages.css；加载顺序 tokens → base → layout → components → pages。 */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--ink); line-height: 1.65; font-size: var(--fs-base);
+  transition: background .2s, color .2s;
+}
+.wrap { max-width: 1800px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
+@media (min-width: 1600px) { .wrap { padding-left: 32px; padding-right: 32px; } }
+/* 超宽屏（2K/带鱼屏）再放宽一档，卡片网格按列数自然扩展 */
+@media (min-width: 1900px) { .wrap { max-width: 2140px; } }
+
+/* ===== 焦点可见性 =====
+   只给 outline，不给 border-radius：outline 本来就跟着元素自身的圆角画，
+   多写一句 border-radius: var(--r-sm) 会以 (0,1,1) 的权重压过组件自己的
+   (0,1,0) 圆角，胶囊按钮（--r-pill: 999px）会塌成 6px 的方角。 */
+/* 规则要覆盖到「所有可聚焦的东西」：select / textarea / a[href] 都在列，
+   组件自己的规则可以再覆盖细节（偏移量、形状）。 */
+button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, a[href]:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--focus-ring); outline-offset: 2px;
+}
+
+/* ===== 按下态 =====
+   键盘用户按 Space/Enter 时需要看得见「按下去了」：用 filter: brightness() 表达，
+   不新增颜色刻度——颜色层已有 --accent-hover，再加一档 active 会让刻度表多出一整套。
+   brightness 两主题通用（压暗 = 往底色靠），不必按主题分档。 */
+/* 排除 :disabled 与 aria-disabled="true"（那两种状态本来就按不下去）。
+   注意：不写 transform——站内多处已有 transform（.pal:hover 的位移、
+   .ops .sim:hover 的缩放），再叠一层会把那些效果顶掉。 */
+button:active:not(:disabled):not([aria-disabled="true"]) { filter: brightness(0.92); }
+
+/* ===== 文本选区 / 占位符 / 原生控件 =====
+   三处都不吃浏览器默认值：系统蓝选区在深色主题下是一块突兀的亮蓝，占位符是
+   不随主题的固定灰，勾选色是系统蓝而不是品牌色。全部收进 token 层，两主题各一套。 */
+::selection { background: var(--selection-bg); color: var(--selection-fg); }
+::placeholder { color: var(--placeholder); opacity: 1; }
+input, textarea, select, button, progress, meter { accent-color: var(--control-accent); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* ===== 页头 ===== */
+header.top { border-bottom: 1px solid var(--line); background: var(--card); }
+/* 桌面端页头吸顶：品牌区（回首页 / 主题 / 打印 / 关于）留在视口顶部，
+   滚到列表深处也还够得着——否则这几枚按钮随页面滚走，想切主题得先滚回顶。
+   窄屏不吸：那里 38vh 的预览条已经占掉大半屏，再钉一条页头就没地方看列表了。
+   页头高度写进 --head-h（09-shell.js 实测），工具栏据此吸在它下面。 */
+@media (min-width: 1001px) {
+  header.top { position: sticky; top: 0; z-index: var(--z-head); }
+  /* 脚本没跑起来时的首屏默认值：页头实测 76px，
+     少了它工具栏会先贴到视口顶，等脚本量完再往下跳一截。 */
+  :root { --head-h: 76px; }
+}
+.topin { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-14); padding-top: var(--sp-16); padding-bottom: var(--sp-14); flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: var(--sp-12); min-width: 0; }
+/* 品牌区本体是「回首页」链接（<a class="brand">）：不吃链接默认蓝与下划线，
+   字色跟正文；悬停标题变强调色——与页头按钮同一悬停色，只是不缩放、不加下划线。 */
+a.brand { color: inherit; text-decoration: none; }
+a.brand:hover h1 { color: var(--accent); }
+.brand .logo { flex-shrink: 0; width: 38px; height: 38px; border-radius: var(--r-md); overflow: hidden; box-shadow: var(--shadow), inset 0 0 0 1px var(--dot-ring); display: block; }
+/* 页头标记是位图（icons/icon-192.png，与 favicon 同一张图）：
+   圆角裁切交给外层 .logo 的 overflow:hidden，img 本身铺满。 */
+.brand .logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.brand h1 { font-size: var(--fs-xl); font-weight: 700; letter-spacing: 0.3px; line-height: 1.3; transition: color var(--dur) var(--ease); }
+.brand p { font-size: var(--fs-sm); color: var(--muted); margin-top: var(--sp-1); }
+/* 移动端：副标题过长会把 .topctl（主题/打印/关于）挤掉行且左对齐难看——
+   品牌区允许收缩，文字单行截断，按钮组不掉行。 */
+.brand > div { min-width: 0; }
+.brand h1, .brand p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+.topctl { display: flex; align-items: center; gap: var(--sp-10); flex-wrap: wrap; flex-shrink: 0; margin-left: auto; }
+#themeBtn, #printBtn, #aboutBtn {
+  width: 32px; height: 32px; border: 1px solid var(--line2); background: var(--card); border-radius: 50%;
+  cursor: pointer; font-size: var(--fs-base); line-height: 1; display: grid; place-items: center;
+  color: var(--ink); transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease); font-family: inherit; padding: 0;
+}
+#themeBtn:hover, #printBtn:hover, #aboutBtn:hover { border-color: var(--accent); transform: scale(1.08); }
+#printBtn svg { display: block; }
+/* 「关于」是文字按钮：32px 圆盘放不下两个字，改成等高胶囊 */
+#aboutBtn { width: auto; padding: 0 var(--sp-12); border-radius: var(--r-pill); font-size: var(--fs-sm); }
+
+/* ===== 全局工具栏（吸顶，高度喂给 --nav-h） ===== */
+/* blur 写在 ::before 伪元素上：写在本体上会把 .topbar 变成 fixed 后代的包含块
+   （Filter Effects 规范与 transform 同类），fixed 子元素会钉到 topbar 底边
+   而非视口底，内容向上溢出视口顶。伪元素不是祖先、不建立包含块。 */
+.topbar {
+  /* 吸在页头下面（页头不吸顶时 --head-h = 0，仍贴视口顶） */
+  position: sticky; top: var(--head-h, 0px); z-index: var(--z-sticky);
+  background: var(--surface-sticky);
+  border-bottom: 1px solid var(--line);
+}
+.topbar::before {
+  content: ""; position: absolute; inset: 0; z-index: var(--z-inset);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+/* padding 用长写法只设纵向：简写会把 .wrap 的横向留白冲成 0（同特异性后加载者胜），
+   工具栏内容贴到视口左缘，与下方内容列 / 预览面板错位。横向留白还给 .wrap。 */
+.topbarin { display: flex; flex-wrap: wrap; gap: var(--sp-8) var(--sp-12); align-items: center; padding-top: var(--sp-10); padding-bottom: var(--sp-8); }
+.topbarin input[type=search] {
+  flex: 1 1 200px; min-width: 170px; max-width: 430px; padding: var(--sp-7) var(--sp-12); font-size: var(--fs-md);
+  border: 1px solid var(--line2); border-radius: var(--r-md); background: var(--card);
+  color: var(--ink); font-family: inherit;
+}
+/* 鼠标点进去时去环（:focus:not(:focus-visible)），键盘聚焦时焦点环照常出现：
+   `outline: none` 会把键盘焦点环整个抹掉——这条规则 (0,2,1) 压过 tokens.css 的
+   `input:focus-visible` (0,1,1)，过不了 WCAG 2.4.11/2.4.13 的焦点外观要求。 */
+.topbarin input[type=search]:focus:not(:focus-visible) { outline: none; }
+.topbarin input[type=search]:focus { border-color: var(--accent); }
+/* ===== 内容类型标签栏 =====
+   「看哪种粒度」是浏览的第一决策，不是和色调 / 色数并列的筛选条件——
+   所以放在筛选面板之上、做成下划线式标签，与面板里的胶囊条件按钮拉开视觉语言。
+   DOM 沿用 #typeBtns（.fgroup .typebtns .roving radiogroup）。 */
+.tabsbar {
+  display: flex; align-items: center; gap: var(--sp-8) var(--sp-10); flex-wrap: wrap;
+  margin: 0 0 var(--sp-14); border-bottom: 1px solid var(--line);
+}
+.tabsbar .typebtns { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.tabsbar .typebtns .fbtn {
+  flex-shrink: 0;
+  padding: var(--sp-8) var(--sp-14) var(--sp-6); font-size: var(--fs-md); font-weight: 600;
+  border: none; border-bottom: 2px solid transparent; border-radius: 0;
+  background: none; margin-bottom: -1px;   /* 压在 .tabsbar 的分隔线上，选中态的线接得上 */
+}
+.tabsbar .typebtns .fbtn:hover { border-bottom-color: var(--line2); }
+/* 选中态：下划线 + 主色字（不做胶囊实底——那是筛选条件的语言） */
+.tabsbar .typebtns .fbtn.on { background: none; color: var(--accent); border-bottom-color: var(--accent); }
+.tabsbar .typebtns .fbtn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+/* 标签上的条数：告诉用户「这一类里有什么、有多少」——搜索时变成命中数。
+   选中态徽标不再走 .fbtn.on .fc 的反白底（tab 是透明底，白底胶囊会糊成一块） */
+.tabsbar .typebtns .fbtn .fc { margin-left: var(--sp-6); }
+.tabsbar .typebtns .fbtn.on .fc { background: var(--bg-soft); color: var(--accent); }
+/* 零命中的选项变暗——类型标签与面板内所有单选组同一规则（分面计数为 0 的选项
+   点了必然空，提前弱化给预判）。只对未选中项生效：选中项即使计数为 0 也要
+   保持完整可读。用换字色（--faint 是 5.4:1）而不是压透明，压透明只剩约 3.1:1。 */
+.fgroup .fbtn.zero:not(.on) { color: var(--faint); }
+/* 收藏视图里类型标签让位（收藏跨粒度，粒度对它没有意义）。同上：不压透明，改字色。 */
+.tabsbar .typebtns.dim .fbtn:not(.on) { color: var(--faint); }
+/* 「只看收藏」开关：与条件按钮同语言（选中态沿用 .fbtn.on 的主色），
+   由行内的 .fbspacer 推到标签行右端 */
+/* 结果条：当前类型（点它回到顶部标签栏）+ 命中数 + 已生效的条件。
+   桌面端吸顶在工具栏下方——列表很长（单色 1623 种）时，仍看得见自己在看什么、
+   命中多少、哪些条件正在生效；窄屏不吸顶（那里的吸顶位让给预览面板）。
+   吸顶位用 --stack-h（页头 + 工具栏）：页头在桌面端也吸顶，只减工具栏会压到页头上。 */
+.resbar {
+  position: sticky; top: var(--stack-h, 52px); z-index: var(--z-resbar);
+  display: flex; align-items: center; gap: var(--sp-8) var(--sp-10); flex-wrap: wrap;
+  margin: 0 0 var(--sp-12); padding: var(--sp-7) 0;
+  background: var(--surface-sticky); backdrop-filter: blur(8px);
+}
+/* ===== 胶囊按钮的公共配方 =====
+   筛选按钮 / 类型按钮 / 空态按钮 / 清空按钮 / 下拉 / 快捷复制 / 取色结果 /
+   近似色条目是同一种东西：一枚描边圆角按钮，公共部分收在这里，
+   各变体只写自己真正不同的部分（内边距 / 字号 / 文字色）。 */
+/* .fsel 的边框色（--line2）与 .simitem 的圆角（--r-md）由它们各自的规则覆盖——
+   两者都在本文件之后加载，同特异性下后者胜。 */
+.fbtn,
+.restype,
+.empty button,
+.aclear,
+.fsel,
+.case .chead .quickcp button,
+.case .chead .sidebtn,
+.case .chead .splitreset,
+#pickNamed .pn,
+#pickPals .pp,
+.simitem {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.restype {
+  padding: var(--sp-3) var(--sp-12); font-size: var(--fs-sm); font-weight: 600;
+  white-space: nowrap; flex-shrink: 0;
+}
+.restype:hover { border-color: var(--accent); color: var(--accent); }
+/* 命中数紧跟类型名（它与类型是一件事，不再右对齐） */
+.resbar .cnt { margin-left: 0; white-space: nowrap; }
+/* 已生效条件：接在命中数后面，作为一枚枚可撤销的 chip */
+.resbar .activebar { margin: 0; min-width: 0; flex: 1 1 auto; }
+/* 「投稿配色规范 10 条」入口：结果条最右的一枚描边钮。
+   规范本身钉在整页底部，没有这枚钮就没人找得到它。 */
+.ruleslink {
+  flex-shrink: 0; margin-left: auto;
+  border: 1px solid var(--line); background: var(--card); border-radius: var(--r-pill);
+  color: var(--muted); cursor: pointer; font-family: inherit; font-size: var(--fs-sm);
+  padding: var(--sp-3) var(--sp-11); white-space: nowrap;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.ruleslink:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+/* 规范区的「↑ 回到结果」：与入口钮同一套配方，方向相反——跳回结果列表 */
+.backlink {
+  flex-shrink: 0;
+  border: 1px solid var(--line); background: var(--card); border-radius: var(--r-pill);
+  color: var(--muted); cursor: pointer; font-family: inherit; font-size: var(--fs-sm);
+  padding: var(--sp-3) var(--sp-11); white-space: nowrap;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.backlink:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+
+main { padding-top: var(--sp-20); padding-bottom: var(--sp-64); }
+
+/* ===== filter bar ===== */
+.fgroup { display: flex; gap: var(--sp-5); align-items: center; flex-wrap: wrap; }
+.flabel { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+.fbtn {
+  padding: var(--sp-4) var(--sp-12); font-size: var(--fs-sm); white-space: nowrap;
+}
+.fbtn:hover { border-color: var(--accent); }
+.fbtn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+/* ===== 色系分面：色样 + 族名 + 数量徽标 =====
+   用与面板里其它分面同一套按钮语言（.fbtn + 数量徽标 .fc）：圆点缩成按钮里的
+   一个色样，族名写在旁边——一眼可读，不必悬停才知道哪个圆点是哪个族。 */
+.hsl {
+  display: inline-flex; align-items: center; gap: var(--sp-5);
+  /* 比普通 .fbtn 紧一档：色系有 11 个 + 「全部色系」，按普通钮的宽度会占满两行 */
+  padding: var(--sp-4) var(--sp-9) var(--sp-4) var(--sp-7);
+}
+/* 色样：12px 的小圆点，仍是「哪一族」的第一眼线索。
+   白色一族在浅底上几乎看不见——描一圈 --swatch-ring 与白底色块同一套办法。 */
+.hsw {
+  width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto;
+  border: 1px solid var(--swatch-ring);
+}
+/* 徽标与文字之间不叠 margin（.fc 自带 margin-left，flex 的 gap 已经隔开了）。 */
+.hsl .fc { margin-left: 0; }
+/* 命中数紧跟类型名（.resbar .cnt 已把 margin-left 归零）——不要再写 margin-left:auto */
+.cnt { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+.cnt b { color: var(--accent); }
+.empty {
+  margin: var(--sp-34) 0; text-align: center; color: var(--muted); font-size: var(--fs-md);
+}
+.empty button {
+  margin-left: var(--sp-8); font-size: var(--fs-sm); padding: var(--sp-3) var(--sp-12); color: var(--accent);
+}
+.empty button:hover { border-color: var(--accent); }
+
+/* ===== 筛选增强：计数徽标 / 下拉 / 已选条件条 ===== */
+/* 筛选项上的数量徽标：沿用 .chip .lab .v .cr 的小徽标语言 */
+.fc {
+  font-size: var(--fs-xs); font-weight: 600; margin-left: var(--sp-5); padding: 0 var(--sp-4);
+  border-radius: var(--r-sm); background: var(--bg-soft); color: var(--muted); vertical-align: 1px;
+}
+/* 选中态徽标：反白底 + 主色字（白字压在浅蓝底上只有 3.7:1，不达标）。
+   两主题的反白底/字色由 token 给（--accent-chip-bg / --accent-chip-fg），
+   组件层不再单独写一份 [data-theme="dark"] 覆盖 */
+.fbtn.on .fc { background: var(--accent-chip-bg); color: var(--accent-chip-fg); }
+/* 只给读屏的文本：视觉上藏起来，但保留在无障碍树里 */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+/* 跳过链接（键盘用户直达结果区）：工具栏 + 内容类型标签 + 筛选面板
+   （最多 9 组 radio）都在结果区之前，键盘用户要按十几次 Tab 才到得了内容。
+   平时整个挪到视口外（不是 display:none——那样就不可聚焦了），获得焦点时滑回来。 */
+.skip {
+  position: fixed; left: var(--sp-12); top: var(--sp-12); z-index: var(--z-menu);
+  transform: translateY(-250%);
+  background: var(--card); color: var(--ink);
+  border: 1px solid var(--accent); border-radius: var(--r-md);
+  padding: var(--sp-9) var(--sp-16); font-size: var(--fs-sm);
+  text-decoration: none; box-shadow: var(--shadow-2);
+  transition: transform var(--dur) var(--ease);
+}
+.skip:focus { transform: translateY(0); outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* 原生 select（来源 / 场景 / 排序）：选项太多，chip 放不下 */
+.fsel-wrap { position: relative; display: inline-flex; align-items: center; }
+.fsel {
+  appearance: none; -webkit-appearance: none;
+  padding: var(--sp-4) var(--sp-26) var(--sp-4) var(--sp-11); font-size: var(--fs-sm);
+  border-color: var(--line2);   /* 下拉的可点性比普通按钮强一档 */
+  max-width: 230px; text-overflow: ellipsis;
+}
+.fsel:hover { border-color: var(--accent); }
+.fsel:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.fsel-wrap::after {
+  content: ""; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px;
+  border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
+  transform: translateY(-70%) rotate(45deg); pointer-events: none;
+}
+/* 已选条件条：把当前生效的条件摊开给人看，并能逐条撤销 */
+.activebar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-6) var(--sp-8);
+  margin: -4px 0 14px; font-size: var(--fs-sm); color: var(--muted);
+}
+/* 空态不留间距。但**不能**改成 display:none —— #curActive 是 live region，
+   元素必须始终处于已渲染状态，读屏才会播报条件变化。 */
+.activebar:empty { margin: 0; }
+.activebar .ac {
+  display: inline-flex; align-items: center; gap: var(--sp-4); padding: var(--sp-3) var(--sp-5) var(--sp-3) var(--sp-10);
+  border: 1px solid var(--accent); border-radius: var(--r-pill); background: var(--card);
+  color: var(--ink); font-size: var(--fs-sm);
+}
+.activebar .ac b { font-weight: 600; }
+.activebar .ac button {
+  border: none; background: none; cursor: pointer; color: var(--muted);
+  /* min 24×24（WCAG 2.2 SC 2.5.8 最小目标尺寸）：撤销条件的那枚「×」
+     目标越小越容易误触到旁边的文字。 */
+  min-width: 24px; min-height: 24px;
+  font-size: var(--fs-md); line-height: 1; padding: var(--sp-2) var(--sp-5); border-radius: 50%; font-family: inherit;
+}
+.activebar .ac button:hover { color: var(--accent); background: var(--bg-soft); }
+/* 「⟲ 清空全部」（筛选面板底栏，#fpClear）：规则挂在真正的宿主 .fbfoot 上，
+   口径与预览面板的「⟲ 默认宽」（.splitreset）一致——描边胶囊 + 淡字（--muted），
+   hover 才亮成主色。它是复位动作，不该跟面板里那些「筛选条件」按钮抢注意力。 */
+.fbfoot .aclear {
+  display: inline-flex; align-items: center; gap: var(--sp-5);
+  padding: var(--sp-4) var(--sp-12);
+  font-size: var(--fs-sm); font-weight: 500; color: var(--muted);
+  white-space: nowrap;
+}
+.fbfoot .aclear:hover {
+  color: var(--accent); border-color: var(--accent); background: var(--accent-bg);
+}
+.fbfoot .aclear:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+/* ⟲ 单独成字（HTML 里是 <span class="ico" aria-hidden="true">）：
+   一是 hover 时能转半圈，暗示「转回去 / 复位」；
+   二是这个码位在部分系统上缺字，单独成字好把它换成 SVG。 */
+.fbfoot .aclear .ico {
+  display: inline-block; font-size: var(--fs-md); line-height: 1;
+  transition: transform var(--dur) var(--ease);
+}
+.fbfoot .aclear:hover .ico { transform: rotate(-180deg); }
+/* 尊重「减少动效」偏好：不做旋转 */
+@media (prefers-reduced-motion: reduce) {
+  .fbfoot .aclear .ico { transition: none; }
+}
+/* 滚动锚点：结果区一次只显示一类，没有需要跳转的分区，跳转锚点只剩
+   #rulesSec 与收藏视图 #tab-fav。#results 也算一个——跳过链接与规范区的
+   「回到结果」都滚到它，不给 scroll-margin 就会停在 y=0 被吸顶区盖住。 */
+#rulesSec, #tab-fav, #results {
+  /* 直接用实测的 --resbar-h（09-shell.js 写入，窄屏时为 0），
+     窄屏下就不会多留一段空白。 */
+  scroll-margin-top: calc(var(--stack-h, 52px) + var(--resbar-h, 0px) + 8px);
+}
+/* #typeTabs 是结果条类型钮（#resTypeBtn）scrollIntoView 的目标：
+   不给 scroll-margin 的话，滚完后标签栏顶边贴在 y=0，整行被吸顶工具栏盖住
+   （z-sticky 50 高于标签栏）——深列表里点「多色组合 ▴」像没反应，
+   且焦点被送进了一个看不见的按钮。 */
+#typeTabs { scroll-margin-top: calc(var(--stack-h, 52px) + 8px); }
+/* ===== 筛选面板（常驻展开） =====
+   面板永远显示在结果区上方：当前类型的条件（按宽度换行排列）
+   + 底栏（已启用条件数 / 清空全部）。条件与结果同屏，不用开合。
+   内容类型在面板之上的标签栏（.tabsbar），面板里只剩条件。 */
+.filterbar {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: var(--sp-12) var(--sp-14) var(--sp-11); margin-bottom: var(--sp-14); box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: var(--sp-10);
+}
+/* 弹性占位：把底栏右侧的「已启用条件数 / 清空全部」推到行尾 */
+.fbspacer { flex: 1 1 auto; min-width: 8px; }
+.fbscopes { display: flex; flex-direction: column; gap: var(--sp-8); }
+/* 每个条件块一个换行项——一行放不下的组自动落到下一行。
+   （必须显式写 row：基座 .fpscope 是 column，会让 align-items:center 变成水平居中） */
+.fbscopes .fpscope { display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--sp-8) var(--sp-18); align-items: center; }
+/* 一行 = 一类问题：多色组合的「取哪些 / 怎么排」与「什么样的」分成两行，
+   条件块之间不挤作一团 */
+.fbrow { display: flex; flex-wrap: wrap; gap: var(--sp-8) var(--sp-18); align-items: center; width: 100%; }
+.filterbar .fgroup { flex-wrap: wrap; }
+.fbfoot {
+  display: flex; align-items: center; gap: var(--sp-8) var(--sp-12); flex-wrap: wrap;
+  padding-top: var(--sp-9); border-top: 1px solid var(--line);
+}
+/* 没有生效条件时底栏整条隐藏（内容全空，只剩一条分隔线）。
+   隐藏靠 tokens.css 的 `[hidden] { display: none !important }`——别再写
+   .fbfoot[hidden] / .fpscope[hidden] 这样的同义规则。 */
+.fbstat { font-size: var(--fs-sm); color: var(--muted); margin-left: var(--sp-2); }
+/* 作用域块（.fpscope）：面板里按内容类型分组的条件块 */
+.fpscope { display: flex; flex-direction: column; gap: var(--sp-10); }
+/* ===== 矮横屏（手机横放）：筛选面板不能吃掉整屏 =====
+   筛选面板常驻展开，纵向空间充裕时这是对的；但手机横屏只有 360–428px 高，
+   页头 49 + 工具栏 52 + 标签栏 33 = 134px，面板再占 104–132px，
+   结果区起点被压到 321–349px，首屏只剩 11–39px（tools/audit_responsive.py 的
+   「矮横屏首屏内容」守的就是这个）。 */
+/* 办法：矮横屏里给面板一个高度上限，多出来的条件在面板内部滚——面板照常常驻
+   （不藏起来、不改交互契约），只是不再无限长高；底栏留在滚动区之外。 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .filterbar { max-height: 30vh; }
+  /* 条件区自己滚：min-height:0 是 flex 子项能被压缩的前提，
+     少了它 .fbscopes 会按内容高度撑开，面板的高度上限形同虚设。 */
+  .fbscopes { overflow-y: auto; min-height: 0; scrollbar-width: thin; }
+  .fbfoot { flex-shrink: 0; }
+}
+/* ===== 来源/场景/排序下拉（筛选面板 #mrowSel） ===== */
+.mselg { display: inline-flex; align-items: center; gap: var(--sp-6); }
+#mrowSel { flex-wrap: wrap; }
+#mrowSel .fsel { max-width: 200px; }
+/* 窄屏：每个条件组压成一行，首屏仍能看到预览面板与前几张色卡。
+   注意：条件组用换行而不是 nowrap + overflow-x:auto + 隐藏滚动条——那会让
+   「选项在屏幕外且无从察觉」（320px 的「色数」组藏 323px、390px「色阶」页的
+   「类别」组藏 1223px）。面板变高是把「看不见」换成「多滚一屏」。 */
+@media (max-width: 680px) {
+  .filterbar { padding: var(--sp-10) var(--sp-10) var(--sp-9); gap: var(--sp-8); }
+  /* 窄屏：标签收小一号（数字徽标保留，「切过去有多少条」在小屏同样有用）；
+     「只看收藏」放不下时随 flex-wrap 另起一行——不挤在标签中间，
+     免得被误读成第四个类型 */
+  .tabsbar { margin-bottom: var(--sp-10); }
+  .tabsbar .typebtns .fbtn { padding: var(--sp-7) var(--sp-10) var(--sp-5); font-size: var(--fs-sm); }
+  .fbscopes .fpscope { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--sp-6); }
+  .fbscopes .fgroup {
+    width: 100%; min-width: 0; max-width: 100%;
+    flex-wrap: wrap; overflow-x: visible; gap: var(--sp-4) var(--sp-5);
+  }
+  /* 换行比横向滚动多占的高度，用「收小一号的胶囊」换回来：
+     选项文字与计数徽标都还在，只是各自窄了一点。 */
+  .fbscopes .fgroup .fbtn { padding: var(--sp-3) var(--sp-9); }
+  .fbscopes .fgroup .fc { margin-left: var(--sp-3); padding: 0 var(--sp-3); }
+  .fbscopes .fgroup .flabel { flex-shrink: 0; }
+  /* 来源/场景/排序：窄屏走两列网格，「排序」独占一行。横向滚动会让「排序」
+     整条落在视口外（390px 实测 left=441 > innerWidth=390），控件等于不存在。
+     网格要配 min-width:0，否则 select 的固有宽度会把列撑开
+     （390px 实测 scrollWidth 588，页面出现横向溢出）。 */
+  .fbscopes #mrowSel {
+    display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-8) var(--sp-10);
+    overflow-x: visible; min-width: 0;
+  }
+  .fbscopes #mrowSel .mselg { min-width: 0; }
+  /* 「排序」独占一行；「用途」也占一整行（来源与场景合并成一个下拉）。
+     两列并排时每个 select 只有 ~127px、可显示文字 ≈ 90px，而选项文本要
+     100–131px（「论文与期刊图表（21）」118、「统计与通用图表（53）」118）——
+     闭着的 select 会把文字截断，用户看不出被截。窄屏宁可多占一行。 */
+  .fbscopes #mrowSel .mselg[data-msel="sort"],
+  .fbscopes #mrowSel .mselg[data-msel="scope"] { grid-column: 1 / -1; }
+  .fbscopes #mrowSel .fsel-wrap { min-width: 0; flex: 1 1 auto; width: 100%; }
+  .fbscopes #mrowSel .fsel { width: 100%; max-width: 100%; min-width: 0; }
+  .fbfoot { gap: var(--sp-8) var(--sp-10); padding-top: var(--sp-7); }
+}
+/* 空态里的放宽建议按钮 */
+.empty .eacts { display: flex; flex-wrap: wrap; gap: var(--sp-8); margin-top: var(--sp-10); justify-content: center; }
+@media (max-width: 680px) {
+  .fsel-wrap { flex: 1 1 150px; }
+  .fsel { width: 100%; max-width: 100%; }
+  .activebar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--sp-2); }
+}
+
+/* ===== 区块小标题 ===== */
+/* 左边标题与说明、右边一枚「↑ 回到结果」：标题与说明包在 .shtext 里，
+   上下两行；钮贴着底部基线站右边。 */
+.subhead {
+  margin: var(--sp-30) 0 var(--sp-12);
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: var(--sp-12); flex-wrap: wrap;
+}
+.subhead .shtext { min-width: 0; }
+/* 唯一的 .subhead（投稿配色规范）里是 h2：选择器要写 h2，
+   否则真正的 h2 一直在吃 UA 默认字号。 */
+.subhead h2 { font-size: var(--fs-base); font-weight: 600; }
+.subhead p { font-size: var(--fs-sm); color: var(--muted); margin-top: var(--sp-1); }
+/* 分区小标题后的来源计数 */
+.subhead .gn { font-size: var(--fs-sm); font-weight: 500; color: var(--faint); margin-left: var(--sp-6); }
+

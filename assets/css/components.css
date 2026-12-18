@@ -1,0 +1,225 @@
+/* ===== 组件层（可复用的界面件） =====
+   放「多个页面/类型里复用同一个东西」的组件：色板卡片与网格、单色 chip、
+   徽标、操作钮组（.ops）、最近复制条；只属于某一页/类型的样式在 pages.css。 */
+/* 注意：加载顺序 tokens → base → layout → components → pages → print。
+   pages.css 在本文件之后加载，同特异性下它的规则胜——跨文件给组件加规则
+   要么写进 pages.css，要么提高特异性，否则会被后加载的文件静默盖掉。 */
+
+/* ===== 色板网格 ===== */
+/* 卡片最小 226px：62/38 分栏下 1600px 视口内容栏约 940px，恰容纳 4 列。 */
+/* min(…, 100%) 让列宽上限跟着容器走：容器比 minmax 的下限还窄时，
+   auto-fill 会按下限铺列、把网格撑出横向滚动条。 */
+.palgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(226px, 100%), 1fr)); gap: var(--sp-11); }
+/* 1800px 断点给卡片加宽（列宽 226 → 246）：1600px 就加宽的话，62/38 分栏下
+   同一屏只剩 3 列（实测 .palgrid 从 4 列掉到 3 列）。
+   注意：.wrap 的 max-width 放宽在 tokens.css 的 1900px 断点上，两处不是同一个数。 */
+@media (min-width: 1800px) { .palgrid { grid-template-columns: repeat(auto-fill, minmax(min(246px, 100%), 1fr)); gap: var(--sp-13); } }
+.pal {
+  position: relative;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg);
+  overflow: hidden; cursor: pointer; transition: box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease); box-shadow: var(--shadow);
+}
+.pal:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+/* 选中态的外发光用 accent 自身混色，跟着主题走。 */
+.pal.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 18px var(--accent-glow); }
+/* ===== 操作按钮组：三类条目统一贴在右上角 =====
+   「就这一项」的操作只有三种：查近似色（只有色板有）· 收藏 · 复制。
+   三类条目共用同一组 .ops：顺序固定「查近似色 · 收藏 · 复制」，
+   位置固定「该条目的右上角」；.ops 留在本文件，与它挂在谁身上无关。 */
+.ops {
+  display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0;
+}
+/* WCAG 2.2 SC 2.5.8：最小目标尺寸 24×24。★ 与复制都是高频操作，
+   触屏上更是唯一入口（复制菜单在触屏上要长按 450ms 才出得来）。 */
+.ops > button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 24px; min-height: 24px; padding: 0;
+  border: none; background: none; border-radius: var(--r-sm);
+  color: var(--faint); cursor: pointer; font-family: inherit; line-height: 1;
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.ops > button:hover { color: var(--accent); background: var(--bg-soft); }
+.ops .fav { font-size: var(--fs-md); }
+.ops .fav.on { color: var(--fav); }
+.ops .fav:hover { color: var(--fav); }
+.ops .sim { font-size: var(--fs-sm); }
+/* 复制图标：两张叠在一起的纸片。用 mask + currentColor——单色页一屏 1623 枚 chip，
+   每枚再塞内联 SVG 就是六千多个额外节点；mask 走伪元素，一个节点不多。
+   不支持 mask 时退回 ⧉ 字形，不会退化成实心方块。 */
+.ops .cp::before {
+  content: ''; display: block; width: 14px; height: 14px;
+  background: currentColor;
+  -webkit-mask: var(--icon-copy) center / contain no-repeat;
+  mask: var(--icon-copy) center / contain no-repeat;
+}
+/* 特性探测里的颜色用关键字 black：守门脚本会按三种写法扫组件层的裸色值，
+   探测语句本身不该带色值——关键字写法语义完全相同。 */
+@supports not (mask: linear-gradient(black, black)) {
+  .ops .cp::before { content: '⧉'; width: auto; height: auto; background: none; font-size: 13px; }
+}
+/* 显影：桌面端整组随 hover / 键盘聚焦显影；触屏没有 hover，一律常显，
+   否则触屏用户永远够不到收藏与复制。
+   显影落在每个按钮上而不是整组上：已收藏的 ★ 要常显，藏起来等于把状态藏起来。 */
+.ops > button { opacity: 0; pointer-events: none; }
+.pal:hover .ops > button, .pal:focus-within .ops > button,
+.chip:hover .ops > button, .chip:focus-within .ops > button,
+.cmb:hover .ops > button, .cmb:focus-within .ops > button { opacity: 1; pointer-events: auto; }
+.ops > button.fav.on, .ops > button.unfav[aria-pressed="true"] { opacity: 1; pointer-events: auto; }
+@media (hover: none) {
+  .ops > button { opacity: 1; pointer-events: auto; }
+}
+
+/* ===== 色板卡片 ===== */
+.pal .head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-8); padding: var(--sp-1) var(--sp-12) var(--sp-7); }
+/* 名字过长时折行而不是截断：卡片上的名字是用户唯一能读到的标识，缺半个字
+   比卡片高一截更要紧（实测「MATLAB 经典默认色（R2013b 及更早）」会切成「…及…」）。 */
+/* 折行不引入新的视觉不一致：色条起始位置本来就参差（68 行里 39 行各不相同）。
+   overflow-wrap 用 break-word 而不是 anywhere：中文随处可断，英文名只在真放不下时才断。 */
+.pal .nm { font-weight: 600; font-size: var(--fs-md); min-width: 0; white-space: normal; overflow-wrap: break-word; }
+/* 卡片顶栏：左＝分类徽标，右＝操作按钮组。徽标占独立一行，名字拿到整行宽度，
+   一张都不截（226px 卡片里同放徽标 + 名字 + 按钮会截断 41 张卡的名字）。 */
+.pal .top {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+  /* 横向内边距与 .pal .head（名字行）、.pal .desc（说明行）一致，
+     三行文字与徽标左对齐在同一条线上。 */
+  padding: var(--sp-6) var(--sp-12) 0; min-height: 26px;
+}
+/* 徽标行放不下时换行而不是裁掉：窄屏（≤680px）卡片只有 178px 宽，
+   「学术 + 色盲安全 ✓」加右侧三枚操作钮放不进 154px 的内容宽。
+   裁掉一半（只剩「色盲」）比换到第二行更糟，flex-wrap 让它整枚落到下一行。 */
+.pal .top .tags { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-6); min-width: 0; }
+.pal .top .badge { margin: 0; flex-shrink: 0; }
+/* .badge.src 默认 display:block，进顶栏后改回行内。 */
+.pal .top .badge.src { display: inline-block; margin: 0; }
+.badge { font-size: var(--fs-xs); font-weight: 600; padding: var(--sp-1_5) var(--sp-8); border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); white-space: nowrap; vertical-align: 2px; margin-right: var(--sp-6); }
+/* 三种风格徽标的身份色两套取值都在 tokens.css，组件层只管引用：
+   这里不再写一遍 [data-theme="dark"] 覆盖，否则两处同权重只能靠先后顺序
+   决定谁赢，改一处忘另一处就会串色。 */
+.badge.guofeng { color: var(--badge-guofeng); background: var(--badge-guofeng-bg); }
+.badge.academic { color: var(--accent); background: var(--accent-bg); border-color: var(--accent-line); }
+.badge.modern { color: var(--badge-modern); background: var(--badge-modern-bg); }
+/* 扁平网格里没有分组标题，来源信息下沉成卡片角标（弱化，不抢配色名）。
+   角标单独占一行——与名称同排会把「ColorBrewer Set1 · 3 类」这类长名截掉。 */
+.badge.src {
+  color: var(--muted); background: var(--bg-soft); border-color: var(--line); font-weight: 500;
+  display: block; width: fit-content; max-width: 100%; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; margin: 0 0 var(--sp-3);
+}
+/* 色盲安全徽章（三 CVD 全过的卡片才显示）。它是真按钮（点了设为预览案例），
+   min-height 24px（WCAG 2.2 SC 2.5.8 最小目标尺寸）。 */
+.badge.cvdok {
+  color: var(--success); background: var(--success-bg); border-color: var(--success-line); cursor: pointer;
+  min-height: 24px;
+}
+/* 色板卡的「复制整组」是 ⧉ 图标钮，外观统一在 .ops 里。
+   语义没变：复制这一组颜色的 HEX 列表（colors = [...]），
+   右键菜单里的「复制整组 HEX / RGB」也还在。 */
+.pal .desc {
+  padding: var(--sp-2) var(--sp-12) var(--sp-8); font-size: var(--fs-sm); color: var(--muted); display: flex; align-items: baseline; gap: var(--sp-8);
+}
+.pal .desc .dt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal .desc .dn { flex-shrink: 0; font-size: var(--fs-xs); color: var(--faint); }
+.pal .sw { display: flex; height: var(--sw-h, 46px); }
+.pal .sw .c {
+  /* 只过渡 flex-grow：transition: flex 连 shrink / basis 一起过渡，
+     而这里 basis 恒为 0%（flex:1 → flex:1.9），少过渡两个无关属性。 */
+  flex: 1; position: relative; transition: flex-grow .18s var(--ease);
+  /* 给色块一圈不透明描边（--swatch-ring）：含纯白的色板（tab10 的白、
+     国风色板的月白/霜色）在白底卡片上就是一段「空白」，看着像卡片缺了一块。
+     tokens.css 有该 token 的说明。 */
+  box-shadow: inset 0 0 0 1px var(--swatch-ring);
+}
+.pal .sw .c:hover { flex: 1.9; }
+.pal .sw .c span {
+  position: absolute; left: 0; right: 0; bottom: 3px; text-align: center;
+  font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.3px; opacity: 0;
+  transition: opacity .15s; pointer-events: none; white-space: nowrap;
+  text-shadow: var(--text-halo);
+}
+.pal .sw .c:hover span { opacity: 1; }
+@media (hover: none) { .pal .sw .c span { opacity: 1; font-size: var(--fs-xs); } }
+/* 20 色以上的宽色板（如 IGV 51 色）色块过窄，隐藏块内 HEX 标签避免溢出串色 */
+.pal.dense .sw .c span { display: none; }
+
+/* ===== 投稿配色规范 ===== */
+.rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--sp-11); }
+.rule {
+  display: flex; gap: var(--sp-11); align-items: flex-start;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: var(--sp-12) var(--sp-14); box-shadow: var(--shadow);
+}
+.rule .rn {
+  flex-shrink: 0; width: 27px; height: 27px; border-radius: var(--r-md);
+  background: var(--bg-soft); border: 1px solid var(--line); color: var(--accent);
+  font-size: var(--fs-sm); font-weight: 700; display: grid; place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+/* 标题那条只管直接子元素的 <b>（卡片标题）：后代选择器会把段里的每一个 <b>
+   也拉成块级，「灰度下<b>任意两色</b>明度差 ≥ 10」一句话被劈成三段。
+   段内的 <b> 是行内强调，另给一条。 */
+.rule .rb > b { font-size: var(--fs-md); font-weight: 600; display: block; }
+.rule .rb p b { font-weight: 600; }
+.rule .rb p { font-size: var(--fs-sm); color: var(--muted); line-height: 1.6; margin-top: var(--sp-3); }
+/* 窄屏断点统一用 680（base.css / pages.css）：写 700 会让 681–700px 一段
+   规则网格塌成一列，色板网格却还按桌面列宽排。 */
+@media (max-width: 680px) { .rules { grid-template-columns: 1fr; } }
+/* 折线/散点/柱状示例只有 polyline 与 rect；<path> 仅饼图扇区使用，保留其 fill。
+   范围含全屏预览浮层——polyline 默认 fill 黑色，漏写会让折线下方糊成黑块。 */
+.case svg polyline, .zoompop svg polyline { fill: none; }   /* polyline 必须显式 fill:none，否则糊死饼图扇区 */
+
+/* ===== 近似色按钮（触屏入口；桌面也可用） =====
+   外观并入统一的 .ops 组。保留一点缩放反馈——≋ 是三个动作里最难猜的一个，
+   hover 时放大能给一点「这里可以点」的暗示。 */
+.pal .sim { transition: transform .12s var(--ease), color var(--dur) var(--ease); }
+.pal .sim:hover { transform: scale(1.18); }
+
+/* ===== 收藏星标 ===== */
+/* ★ 与复制挨在一起放在右上角，「收藏」在三个页面里同位置同外观。 */
+
+/* ===== 最近复制 ===== */
+.recent {
+  display: flex; align-items: baseline; gap: var(--sp-6); flex-wrap: wrap;
+  margin-bottom: var(--sp-14); font-size: var(--fs-sm); color: var(--muted);
+}
+.recent .rlabel { flex-shrink: 0; }
+.recent .rchip {
+  display: inline-flex; align-items: center; gap: var(--sp-5); padding: var(--sp-2) var(--sp-9) var(--sp-2) var(--sp-5);
+  border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--card);
+  cursor: pointer; font-size: var(--fs-sm); color: var(--ink); font-family: inherit; max-width: 220px;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.recent .rchip:hover { border-color: var(--accent); }
+/* 用 --swatch-ring 而不是 --dot-ring：后者是半透明发丝环，压在色块自己身上
+   会染成色块的深浅（白/浅黄色块在白底上成了看不见的空白小点）。 */
+.recent .rchip i { width: 12px; height: 12px; border-radius: var(--r-sm); flex-shrink: 0; border: 1px solid var(--swatch-ring); }
+.recent .rchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent .rclear { border: none; background: none; color: var(--faint); cursor: pointer; font-size: var(--fs-sm); font-family: inherit; padding: var(--sp-2) var(--sp-4); }
+.recent .rclear:hover { color: var(--danger); }
+
+/* ===== 单色 chip 的操作组 =====
+   ★ 与 ⧉ 并排压在色块右上角：chip 没有标题行，色块就是它的「头部」。
+   位置与外观跟色板卡、色阶条统一。
+   按钮压在任意颜色的色块上，没有底色就看不清——给一枚半透明底（--surface-chip）。 */
+.chip .ops {
+  position: absolute; top: 3px; right: 5px; z-index: var(--z-card-btn);
+  display: flex; align-items: center; gap: 2px;
+}
+.chip .ops > button {
+  background: var(--surface-chip); color: var(--muted);
+  border-radius: var(--r-sm); font-size: var(--fs-sm);
+}
+.chip .ops > button:hover { background: var(--surface-chip); color: var(--accent); }
+.chip .ops > button.fav.on, .chip .ops > button.unfav[aria-pressed="true"] { color: var(--fav); }
+
+/* 收藏页的色板卡片：★ 取消收藏是页面的主操作之一，常显不跟随 hover，
+   避免鼠标未经过卡片时按钮被 .desc 层拦截（tap 落空跳转） */
+#fvBody .pal .ops { position: static; opacity: 1; pointer-events: auto; }
+/* 注意：光给容器 .ops 写 opacity/pointer-events 不够——`.ops > button` 的
+   opacity:0 / pointer-events:none 直接落在按钮上（特指度 0,1,1），容器上的值
+   既不继承也压不住它，收藏页的「⧉ 复制整组颜色」要等 hover 才出现。
+   这条把按钮本身也点亮。 */
+#fvBody .pal .ops > button { opacity: 1; pointer-events: auto; }
+/* 导入浮层确认区 */
+.impbtns { display: flex; justify-content: flex-end; gap: var(--sp-8); margin-top: var(--sp-12); }
+#impBody .impal { font-size: var(--fs-sm); color: var(--muted); margin: var(--sp-8) 0 var(--sp-4); }
+

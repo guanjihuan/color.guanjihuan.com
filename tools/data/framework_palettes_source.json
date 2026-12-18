@@ -1,0 +1,262 @@
+{
+ "note": "前端框架 / 图表库 / 开发者主题色板的**值快照**：权威源是 npm 上官方发布的包，默认值就写在包内源码的字面量里。本文件由 tools/refresh_framework_palettes.py 重抽生成（npm pack → 解包 → 按「包内文件 + 字面量位置」抽取），每条的 from 记着出处。tools/build_palettes.py 从本文件生成 DATA.pals 的对应分段，--check-values 会拿站内数据与本文件逐色比对。改色值请改本文件并同步重抽。",
+ "generated_by": "tools/refresh_framework_palettes.py",
+ "sections": {
+  "主流图表库默认色": {
+   "ECharts 默认色": {
+    "c": [
+     "#5470C6",
+     "#91CC75",
+     "#FAC858",
+     "#EE6666",
+     "#73C0DE",
+     "#3BA272",
+     "#FC8452",
+     "#9A60B4",
+     "#EA7CCC"
+    ],
+    "from": "npm:echarts@6.1.0 · theme/v5.js · var colorPalette"
+   },
+   "AntV G2 分类十色": {
+    "c": [
+     "#5B8FF9",
+     "#5AD8A6",
+     "#5D7092",
+     "#F6BD16",
+     "#6F5EF9",
+     "#6DC8EC",
+     "#945FB9",
+     "#FF9845",
+     "#1E9493",
+     "#FF99C3"
+    ],
+    "from": "npm:@antv/g2@5.4.9 · esm/palette/category10.js · export const category10"
+   },
+   "AntV G2 分类二十色": {
+    "c": [
+     "#5B8FF9",
+     "#CDDDFD",
+     "#5AD8A6",
+     "#CDF3E4",
+     "#5D7092",
+     "#CED4DE",
+     "#F6BD16",
+     "#FCEBB9",
+     "#6F5EF9",
+     "#D3CEFD",
+     "#6DC8EC",
+     "#D3EEF9",
+     "#945FB9",
+     "#DECFEA",
+     "#FF9845",
+     "#FFE0C7",
+     "#1E9493",
+     "#BBDEDE",
+     "#FF99C3",
+     "#FFE0ED"
+    ],
+    "from": "npm:@antv/g2@5.4.9 · esm/palette/category20.js · export const category20"
+   },
+   "Highcharts 默认十色": {
+    "c": [
+     "#2CAFFE",
+     "#544FC5",
+     "#00E272",
+     "#FE6A35",
+     "#6B8ABC",
+     "#D568FB",
+     "#2EE0CA",
+     "#FA4B42",
+     "#FEB56A",
+     "#91E8E1"
+    ],
+    "from": "npm:highcharts@13.1.1 · css/highcharts.css · --highcharts-color-0…9"
+   }
+  },
+  "UI 框架主题色": {
+   "Ant Design 主题色": {
+    "c": [
+     "#F5222D",
+     "#FA541C",
+     "#FA8C16",
+     "#FAAD14",
+     "#FADB14",
+     "#A0D911",
+     "#52C41A",
+     "#13C2C2",
+     "#1677FF",
+     "#2F54EB",
+     "#722ED1",
+     "#EB2F96",
+     "#666666"
+    ],
+    "from": "npm:@ant-design/colors@8.0.1 · lib/presets.js · presetPrimaryColors",
+    "keys": [
+     "red",
+     "volcano",
+     "orange",
+     "gold",
+     "yellow",
+     "lime",
+     "green",
+     "cyan",
+     "blue",
+     "geekblue",
+     "purple",
+     "magenta",
+     "grey"
+    ]
+   },
+   "Material Design 主色": {
+    "c": [
+     "#F44336",
+     "#E91E63",
+     "#9C27B0",
+     "#3F51B5",
+     "#2196F3",
+     "#00BCD4",
+     "#009688",
+     "#4CAF50",
+     "#CDDC39",
+     "#FFEB3B",
+     "#FFC107",
+     "#FF9800",
+     "#795548",
+     "#9E9E9E"
+    ],
+    "from": "npm:material-colors@1.2.6 · dist/colors.json · <hue>.500",
+    "keys": [
+     "red",
+     "pink",
+     "purple",
+     "indigo",
+     "blue",
+     "cyan",
+     "teal",
+     "green",
+     "lime",
+     "yellow",
+     "amber",
+     "orange",
+     "brown",
+     "grey"
+    ]
+   }
+  },
+  "开发者主题配色": {
+   "Catppuccin Latte": {
+    "c": [
+     "#DC8A78",
+     "#DD7878",
+     "#EA76CB",
+     "#8839EF",
+     "#D20F39",
+     "#E64553",
+     "#FE640B",
+     "#DF8E1D",
+     "#40A02B",
+     "#179299",
+     "#04A5E5",
+     "#209FB5",
+     "#1E66F5",
+     "#7287FD"
+    ],
+    "from": "npm:@catppuccin/palette@1.8.0 · esm/palette.js · \"latte\".colors"
+   },
+   "Catppuccin Frappé": {
+    "c": [
+     "#F2D5CF",
+     "#EEBEBE",
+     "#F4B8E4",
+     "#CA9EE6",
+     "#E78284",
+     "#EA999C",
+     "#EF9F76",
+     "#E5C890",
+     "#A6D189",
+     "#81C8BE",
+     "#99D1DB",
+     "#85C1DC",
+     "#8CAAEE",
+     "#BABBF1"
+    ],
+    "from": "npm:@catppuccin/palette@1.8.0 · esm/palette.js · \"frappe\".colors"
+   },
+   "Catppuccin Macchiato": {
+    "c": [
+     "#F4DBD6",
+     "#F0C6C6",
+     "#F5BDE6",
+     "#C6A0F6",
+     "#ED8796",
+     "#EE99A0",
+     "#F5A97F",
+     "#EED49F",
+     "#A6DA95",
+     "#8BD5CA",
+     "#91D7E3",
+     "#7DC4E4",
+     "#8AADF4",
+     "#B7BDF8"
+    ],
+    "from": "npm:@catppuccin/palette@1.8.0 · esm/palette.js · \"macchiato\".colors"
+   },
+   "Catppuccin Mocha": {
+    "c": [
+     "#F5E0DC",
+     "#F2CDCD",
+     "#F5C2E7",
+     "#CBA6F7",
+     "#F38BA8",
+     "#EBA0AC",
+     "#FAB387",
+     "#F9E2AF",
+     "#A6E3A1",
+     "#94E2D5",
+     "#89DCEB",
+     "#74C7EC",
+     "#89B4FA",
+     "#B4BEFE"
+    ],
+    "from": "npm:@catppuccin/palette@1.8.0 · esm/palette.js · \"mocha\".colors"
+   },
+   "Nord 十六色": {
+    "c": [
+     "#2E3440",
+     "#3B4252",
+     "#434C5E",
+     "#4C566A",
+     "#D8DEE9",
+     "#E5E9F0",
+     "#ECEFF4",
+     "#8FBCBB",
+     "#88C0D0",
+     "#81A1C1",
+     "#5E81AC",
+     "#BF616A",
+     "#D08770",
+     "#EBCB8B",
+     "#A3BE8C",
+     "#B48EAD"
+    ],
+    "from": "npm:nord@0.2.1 · src/lesscss/nord.less · @nord0…@nord15"
+   },
+   "Dracula 官方色板": {
+    "c": [
+     "#282A36",
+     "#44475A",
+     "#F8F8F2",
+     "#6272A4",
+     "#8BE9FD",
+     "#50FA7B",
+     "#FFB86C",
+     "#FF79C6",
+     "#BD93F9",
+     "#FF5555",
+     "#F1FA8C"
+    ],
+    "from": "npm:dracula-theme@1.1.0 · README.md · Color Palette 表"
+   }
+  }
+ }
+}

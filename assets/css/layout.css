@@ -1,0 +1,349 @@
+/* ===== 全局分栏：左列表 / 右实时预览（可拖拽调节） ===== */
+/* 预览面板是全站唯一的预览出口：五个 tab 共用同一块右栏，宽度由 --split-n 决定（默认 38，内容 62）。 */
+.appLayout {
+  position: relative;             /* .splitter 是 absolute，缺这行会解析到视口左缘 */
+  display: grid;
+  grid-template-columns:
+    minmax(0, calc((100% - 12px) * (1 - var(--split-n, .38))))
+    minmax(0, calc((100% - 12px) * var(--split-n, .38)));
+  column-gap: var(--sp-12);               /* 分隔条落在两栏之间的缝隙里，不压住卡片 */
+  align-items: start;
+}
+.appMain { min-width: 0; }
+/* 面板收起态：单栏铺满，右栏与分隔条隐藏，把手出现在内容区右缘 */
+#appLayout.sideclosed { grid-template-columns: minmax(0, 1fr); }
+#appLayout.sideclosed .curSide, #appLayout.sideclosed .splitter { display: none; }
+/* 展开把手：收起后 sticky 在视口右缘中部，竖排文字提示当前预览对象 */
+#sideReopen {
+  position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: var(--z-reopen);
+  writing-mode: vertical-rl; text-orientation: mixed;
+  padding: var(--sp-14) var(--sp-5); border: 1px solid var(--line); border-right: none;
+  border-radius: var(--r-md) 0 0 var(--r-md); background: var(--card); color: var(--muted);
+  font-family: inherit; font-size: var(--fs-sm); letter-spacing: 1px; cursor: pointer;
+  box-shadow: var(--shadow); max-width: 34px; white-space: nowrap; overflow: hidden;
+  /* 刘海屏横屏时 right:0 会把把手压在圆角/黑边底下，右半截点不到，用安全区内缩。
+     注意：本站没开 viewport-fit=cover，这一行现在恒为 0——保护内容的是浏览器自己
+     （见 index.html 的 viewport 说明），留着是「万一将来开了 cover」的兜底。 */
+  right: env(safe-area-inset-right, 0px);
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+#sideReopen:hover { color: var(--accent); border-color: var(--accent); }
+.curSide {
+  /* 吸顶位置 = 吸顶区（页头 + 工具栏）+ 结果条
+     （--stack-h / --resbar-h 都由 09-shell 测量写入） */
+  position: sticky; top: calc(var(--stack-h, 52px) + var(--resbar-h, 0px));
+  /* 高度用 100dvh 而不是 100vh：100vh 是浏览器栏完全收起时的最大视口高，
+     移动端浏览器栏一展开实际可视区就变矮，面板底缘会钻到浏览器 UI 底下。
+     写法保持「先 vh 后 dvh」：老内核不认 dvh 就整条丢弃，回落到 vh。 */
+  max-height: calc(100vh - var(--stack-h, 52px) - var(--resbar-h, 0px) - 14px);
+  max-height: calc(100dvh - var(--stack-h, 52px) - var(--resbar-h, 0px) - 14px);
+  min-width: 0;
+  container-type: inline-size;   /* 面板宽度可变 → 面板内断点改用容器查询 */
+  container-name: side;
+}
+/* 滚动放在 .case 而不是 .curSide：.curSide 一旦是滚动容器，里面的
+   position:absolute 分隔条会随内容滚走（分隔条就「消失」了）。
+   max-height 必须与 .curSide 的吸顶 top 同源：面板吸在吸顶区 + 结果条下方，
+   只减 --stack-h 会让底部超出视口一段 --resbar-h（代码抽屉展开后底缘被裁）。 */
+/* 桌面面板改纵向 flex：图 / 控件 / 色点 / 条头固定（flex-shrink:0），
+   只有代码区吸收剩余高度并在内部滚动，滚轮不再带着整块面板走。
+   .case 的 overflow-y: auto 是兜底——视口实在太矮（体检区 + 长代码放不下）才出现。 */
+@media (min-width: 1001px) {
+  .curSide .case { display: flex; flex-direction: column; }
+  .curSide .case > * { flex-shrink: 0; }
+  /* 代码链要能把剩余高度吃进去：caseaside → codewrap → codebody 三层都要能伸缩 */
+  .curSide .caseaside { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .curSide .caseaside > .casedots { flex-shrink: 0; }
+  .curSide .codewrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .codewrap.open .codebody { flex: 1 1 auto; min-height: 96px; overflow: auto; scrollbar-width: thin; }
+}
+.curSide .case {
+  max-height: calc(100vh - var(--stack-h, 52px) - var(--resbar-h, 0px) - 14px);
+  max-height: calc(100dvh - var(--stack-h, 52px) - var(--resbar-h, 0px) - 14px);
+  overflow-y: auto; scrollbar-width: thin;
+}
+
+/* ===== 可拖拽分隔条（调整左右比例） ===== */
+/* left 对准两栏间 12px 缝隙的正中（左栏宽 = (100%-12px)*(1-split-n)），
+   12px 命中区恰好盖住整条缝隙。 */
+.splitter {
+  position: absolute; left: calc((100% - 12px) * (1 - var(--split-n, .38))); top: 0; bottom: 0; width: 12px;
+  cursor: col-resize; touch-action: none; z-index: var(--z-splitter);
+  user-select: none; -webkit-user-select: none;
+}
+/* 竖线常态可见（很淡），hover / 拖拽时加深。
+   抓手改成 sticky 吸在视口垂直中点：.splitter 的高度 = 整个结果列表的高度
+   （单色页 1623 枚 chip ≈ 数十万像素），top:50% 会落在文档中点、首屏摸不着。 */
+.splitter::before {
+  content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px;
+  background: var(--line2); opacity: .3; transition: opacity var(--dur) var(--ease);
+}
+.splitter::after {
+  content: "⇔"; position: sticky; top: calc(50vh - 16px); left: 0;
+  width: 12px; height: 32px; display: grid; place-items: center;
+  border-radius: var(--r-sm); font-size: var(--fs-xs); line-height: 1; color: var(--faint);
+  border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow);
+}
+.splitter:hover::before, .splitter:focus-visible::before, .splitter.dragging::before { opacity: 1; }
+.splitter:hover::after, .splitter:focus-visible::after { border-color: var(--accent); color: var(--accent); }
+body.splitting, body.splitting * { user-select: none !important; cursor: col-resize !important; }
+
+/* ===== case panel (实时预览) ===== */
+.case {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: var(--sp-16) var(--sp-18) var(--sp-16); box-shadow: var(--shadow-lg);
+}
+.case .chead { display: flex; align-items: baseline; gap: var(--sp-10); flex-wrap: wrap; }
+.case .chead h2 { font-size: var(--fs-md); font-weight: 700; letter-spacing: 0.2px; }   /* 降级让位给配色名 */
+.case .chead .pname { font-size: var(--fs-md); color: var(--accent); font-weight: 600; }
+/* 标题行右侧的四枚按钮（复制 HEX / 复制 RGB / 收起 / 默认宽）作为一个整体：
+   面板窄时它们一起换行，不能被拆散排成两行。 */
+.case .chead .panelbtns { margin-left: auto; display: flex; align-items: center; gap: var(--sp-5); }
+/* 标题行右侧的整组快捷复制：HEX / RGB 双格式，始终可见（不随 hover 显影） */
+.case .chead .quickcp { display: flex; gap: var(--sp-5); }
+.case .chead .quickcp button {
+  font-size: var(--fs-sm); padding: var(--sp-3) var(--sp-11); color: var(--muted); white-space: nowrap;
+  font-weight: 500;
+}
+.case .chead .quickcp button:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+/* 「收起预览面板」自己单放：它不是复制动作，挂在「整组快捷复制」组里
+   会让那一组的可及名罩不住它。外观与组内两枚复制钮同一套配方。 */
+.case .chead .sidebtn {
+  font-size: var(--fs-sm); padding: var(--sp-3) var(--sp-11); color: var(--muted); white-space: nowrap;
+  font-weight: 500;
+}
+.case .chead .sidebtn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+/* 分栏「恢复默认宽度」按钮（预览面板标题行最右）：分隔条能拖不能复位，
+   手动调歪之后想回默认 62/38，只能一格格按方向键。 */
+/* 注意：用 aria-disabled 而非 disabled——禁用属性会把焦点扔回 body，
+   键盘用户点完就丢了位置；aria-disabled 保留焦点，只是看着是「不可用」。 */
+.case .chead .splitreset {
+  font-size: var(--fs-sm); padding: var(--sp-3) var(--sp-11); color: var(--muted);
+  white-space: nowrap; font-weight: 500;
+}
+.case .chead .splitreset:hover:not([aria-disabled="true"]) {
+  color: var(--accent); border-color: var(--accent); background: var(--accent-bg);
+}
+/* 同上，禁用态用 --disabled-fg（不随 prefers-contrast 变亮）。 */
+.case .chead .splitreset[aria-disabled="true"] { color: var(--disabled-fg); cursor: default; }
+.casefigs { display: flex; gap: var(--sp-10); flex-wrap: wrap; margin-top: var(--sp-10); }
+/* 固定单图限宽 460px 居中：SVG 固定 330:185 比例，不限宽则宽面板下图过高，
+   把代码块挤出面板可视区（面板价值密度最高的部分不可见）。
+   面板被拖宽后（容器查询）图随面板放大，否则两侧各空 340px、白白浪费宽度。 */
+.casefigs figure { flex: 1 1 100%; min-width: 0; max-width: 460px; margin: 0 auto; position: relative; }
+@container side (min-width: 700px) { .casefigs figure { max-width: 560px; } }
+@container side (min-width: 900px) { .casefigs figure { max-width: 700px; } }
+@container side (min-width: 1100px) { .casefigs figure { max-width: 820px; } }
+.casefigs svg { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.casefigs figcaption { font-size: var(--fs-sm); color: var(--muted); text-align: center; margin-top: var(--sp-4); }
+/* 图内「放大」按钮：hover/focus 或选中卡片时显影 */
+.casefigs .zoomfig {
+  position: absolute; top: 6px; right: 6px; width: 26px; height: 26px;
+  /* 纯图标按钮（只有 ⤢ 一个字形），边界是它唯一的识别线索 → 用控件描边（≥3:1） */
+  border: 1px solid var(--line2); border-radius: var(--r-sm); background: var(--surface-float);
+  backdrop-filter: blur(4px); cursor: pointer; color: var(--muted); font-size: var(--fs-md); line-height: 1;
+  display: grid; place-items: center; opacity: 0; pointer-events: none;
+  transition: opacity var(--dur) var(--ease), color var(--dur), border-color var(--dur) var(--ease);
+}
+.casefigs figure:hover .zoomfig, .casefigs .zoomfig:focus-visible { opacity: 1; pointer-events: auto; }
+.casefigs .zoomfig:hover { color: var(--accent); border-color: var(--accent); }
+/* 触屏无 hover 可显影，按钮常显；但常显的 26px 按钮会压住折线/柱状图右上角
+   y1 图例首行（390px 实测重叠）——挪到图注行右端，并给 figcaption 预留 34px 右内边距。 */
+@media (hover: none) {
+  .casefigs .zoomfig { opacity: 1; pointer-events: auto; top: auto; bottom: 2px; }
+  .curSide .casefigs figcaption { padding-right: var(--sp-34); text-align: left; }
+}
+/* .caseaside 是色点 + 代码抽屉的竖排容器（自身是 flex 容器）。
+   不要写 flex: 1 1 100%——父级 .case 在桌面形态下不是 flex 容器，
+   窄屏又是 display:contents（元素被溶解），那组 flex 属性永远不生效。 */
+.caseaside { display: flex; flex-direction: column; }
+
+/* ===== 视觉模拟条 ===== */
+.visbar { display: flex; align-items: center; gap: var(--sp-7); flex-wrap: wrap; margin-top: var(--sp-10); }
+/* typebar + visbar 并排（面板 ≥620px 容器宽时一行放下，窄面板自动回落两行） */
+.ctrlrow { display: flex; flex-wrap: wrap; gap: 0 var(--sp-16); margin-top: var(--sp-10); }
+.ctrlrow .visbar, .ctrlrow .typebar { margin-top: 0; }
+/* 分段控件（图表类型 / 视觉模拟共用）：joined 圆角条，选中 accent 底 */
+.seg {
+  display: inline-flex; background: var(--bg-soft); border: 1px solid var(--line);
+  border-radius: var(--r-md); padding: var(--sp-2); gap: var(--sp-2); flex-wrap: wrap;
+}
+.seg button {
+  font-size: var(--fs-sm); padding: var(--sp-3) var(--sp-10); border: none; background: transparent;
+  border-radius: var(--r-sm); cursor: pointer; color: var(--muted); font-family: inherit;
+  white-space: nowrap; font-weight: 500;
+  /* min-height 24px（WCAG 2.2 SC 2.5.8 最小目标尺寸）：图表类型 / 视觉模拟
+     两组分段控件都是高频点击处。 */
+  min-height: 24px;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--accent); color: var(--accent-fg); font-weight: 600; box-shadow: 0 1px 3px var(--shadow-on); }
+.seg button:focus-visible { outline-offset: -2px; }
+/* id 选择器供 JS 绑定，换皮不改 JS */
+#visToggle { display: inline-flex; }
+#typeToggle, #typeToggleB { display: inline-flex; }
+/* ===== 面板底部体检区 =====
+   体检信息合成底部一块（虚线分隔），正常模式下不占位；
+   选中「视觉模拟」后才在这里给出结论 + 混淆色对 + 数值/阈值 + 建议。 */
+.visinfo {
+  margin-top: var(--sp-14); padding-top: var(--sp-12);
+  border-top: 1px dashed var(--line);
+  display: flex; flex-direction: column; gap: var(--sp-8);
+}
+/* 形态检查（明度阶 / 色阶）：静态说明，不是按钮 */
+.vicheck { display: flex; gap: var(--sp-6); flex-wrap: wrap; }
+.vicheck .vchip {
+  display: inline-flex; align-items: center; gap: var(--sp-5); font-size: var(--fs-xs); font-family: inherit;
+  padding: var(--sp-2) var(--sp-9); border-radius: var(--r-pill); font-weight: 500;
+  border: 1px solid var(--line); background: var(--bg-soft); color: var(--muted);
+}
+.vicheck .vchip .vnum { font-family: var(--font-mono); font-weight: 600; }
+.vicheck .vchip.ok { color: var(--success); border-color: var(--success-line); background: var(--success-bg); }
+.vicheck .vchip.warn { color: var(--warning); border-color: var(--warning-line); background: var(--warning-bg); }
+/* 视觉模拟分析块 */
+.visim {
+  border-radius: var(--r-md); border: 1px solid var(--warning-line);
+  background: var(--warning-bg); padding: var(--sp-9) var(--sp-11);
+}
+.visim .vihead { display: flex; align-items: center; gap: var(--sp-8); margin-bottom: var(--sp-3); }
+.visim .vitag { font-size: var(--fs-sm); font-weight: 600; color: var(--warning); }
+.visim .viverdict {
+  font-size: var(--fs-xs); font-weight: 600; padding: var(--sp-1) var(--sp-8); border-radius: var(--r-pill);
+  border: 1px solid var(--warning-line); color: var(--warning);
+}
+.visim .vibody { margin: 0; font-size: var(--fs-sm); }
+.visim .vibody b { color: var(--warning); }
+.visim .vihint { margin: var(--sp-4) 0 0; font-size: var(--fs-xs); color: var(--muted); }
+/* 模拟下无混淆对时用绿色系，别让好消息穿警示黄。 */
+.visim.ok {
+  background: var(--success-bg);
+  border-color: var(--success-line);
+}
+.visim.ok .vitag, .visim.ok .vibody b { color: var(--success); }
+.visim.ok .viverdict { border-color: var(--success-line); color: var(--success); }
+
+/* ===== 图表类型切换条 ===== */
+.typebar { display: flex; align-items: center; gap: var(--sp-7); flex-wrap: wrap; margin-top: var(--sp-10); }
+.typebar .flabel { flex-shrink: 0; }
+
+/* ===== 全屏放大预览浮层 ===== */
+.zoomwrap {
+  position: fixed; inset: 0; z-index: var(--z-zoom); background: var(--scrim);
+  backdrop-filter: blur(3px);
+  display: grid; place-items: center;
+  /* 浮层内缩进让开刘海与 home 指示条，否则浮层内容会压在黑边/圆角底下。 */
+  padding: var(--sp-24);
+  padding-top: calc(24px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(24px + env(safe-area-inset-left, 0px));
+  padding-right: calc(24px + env(safe-area-inset-right, 0px));
+}
+.zoomwrap:not([hidden]) .zoompop { animation: popin .18s var(--ease); }
+@keyframes popin { from { opacity: 0; transform: scale(.97) translateY(6px); } }
+.zoompop {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-xl);
+  box-shadow: var(--shadow-pop);
+  /* 宽度用 min(1180px, 100%)：.zoomwrap 自带 24px 内边距（还要叠刘海安全区），
+     96vw 按视口算、不含这圈内边距，两者相加超过视口宽（320px 实测浮层右缘
+     331px、溢出 11px）。100% 指网格内容盒，正好落在可视区内。 */
+  width: min(1180px, 100%);
+  max-height: 92vh;
+  max-height: 92dvh;   /* 同 .curSide：移动端按真实可视区算，别被浏览器 UI 吃掉 */
+  overflow-y: auto; padding: var(--sp-18) var(--sp-22) var(--sp-20); scrollbar-width: thin;
+}
+.zoompop .zh { display: flex; align-items: center; gap: var(--sp-10); margin-bottom: var(--sp-12); flex-wrap: wrap; }
+.zoompop .zh h2 { font-size: var(--fs-lg); font-weight: 700; }
+.zoompop .zh .pname { font-size: var(--fs-md); color: var(--accent); font-weight: 600; }
+.zoompop .zh .x {
+  margin-left: auto; border: 1px solid var(--line); background: var(--card); border-radius: var(--r-sm);
+  width: 28px; height: 28px; cursor: pointer; color: var(--muted); font-size: var(--fs-base); line-height: 1;
+}
+.zoompop .zh .x:hover { color: var(--accent); border-color: var(--accent); }
+/* 浮层里的图要真的「放大」：侧栏限宽 460px 是为了面板内一屏放下，
+   全屏浮层沿用它等于「全屏放大」= 原尺寸（1180px 浮层两侧各空 360px）。
+   这里按浮层可用宽度放大（SVG 是矢量，随容器缩放）。 */
+.zoompop .casefigs figure {
+  flex: 0 1 auto; width: min(100%, 860px); max-width: none;   /* 覆盖基础规则的 460px 限宽 */
+  margin: 0 auto; cursor: zoom-out;
+}
+.zoompop .casefigs figcaption { font-size: var(--fs-sm); margin-top: var(--sp-6); }
+/* 图表 PNG 导出按钮：随 figcaption 排布，浅色小按钮 */
+.zoompop .dlpng {
+  margin-left: var(--sp-8); font-size: var(--fs-xs); font-weight: 600; font-family: inherit;
+  color: var(--muted); background: var(--bg-soft); border: 1px solid var(--line);
+  border-radius: var(--r-sm); padding: var(--sp-1_5) var(--sp-8); cursor: pointer; vertical-align: 1px;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.zoompop .dlpng:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+
+/* ===== 代码抽屉：默认收起；格式下拉常驻条头行（收起也能切格式） =====
+   条头是一行控件：格式下拉 + 行数 + 展开/收起钮。
+   下拉必须在折叠区外面——放在 codebody 里，body 收起就整个消失。 */
+.codebar {
+  display: flex; align-items: center; gap: var(--sp-7); width: 100%; flex-shrink: 0;
+  margin-top: var(--sp-12); padding: var(--sp-6) var(--sp-8) var(--sp-6) var(--sp-11);
+  background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--r-md);
+  color: var(--muted); font-size: var(--fs-sm); font-weight: 600;
+}
+.codebar .chl { flex-shrink: 0; }
+/* 下拉吃掉剩余宽度：它是条头里最需要空间、也最常被点的控件 */
+.codebar .fsel-wrap { flex: 1 1 auto; min-width: 0; }
+.codebar .codefsel { width: 100%; max-width: none; font-size: var(--fs-xs); font-weight: 500; }
+.codebar .chr { flex-shrink: 0; font-weight: 400; color: var(--faint); font-size: var(--fs-xs); }
+.codebar .codetoggle {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; padding: 0; cursor: pointer; font-family: inherit;
+  /* 按钮不继承字号（UA 给的是 13.33px，不在站内的字号刻度上）——写死刻度值，
+     以后往里加真文字时也不会突然比旁边的控件大一号。 */
+  font-size: var(--fs-xs);
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--muted);
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.codebar .codetoggle:hover { color: var(--accent); border-color: var(--accent); background: var(--card); }
+/* 焦点环用 --focus-ring：它的定义就是「键盘导航的可见落点，独立成 token
+   便于按状态整体调整」，绕开它会让「全站焦点环统一改成某个色」漏掉这一处。 */
+.codebar .codetoggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.codebar .codetoggle .chev { transition: transform var(--dur) var(--ease); font-size: var(--fs-xs); }
+.codebar .codetoggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+/* 展开时条头与 body 圆角衔接：body 无上圆角，条头无下圆角。
+   桌面端 body 吃剩余高度、内部滚动（伸缩链见上方 min-width:1001 的媒体块）。 */
+.codebody { display: none; }
+.codewrap.open .codebody { display: block; }
+.codewrap.open .codebar { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.codewrap.open .codebody { border: 1px solid var(--line); border-top: none; border-radius: 0 0 var(--r-md) var(--r-md); padding: 0 var(--sp-10) var(--sp-10); background: var(--code-bg); }
+.codewrap.open pre.code { border: none; padding: var(--sp-8) var(--sp-3) var(--sp-2); background: transparent; }
+
+/* ===== 代码格式切换 ===== */
+.codewrap .cpcode {
+  position: static; flex-shrink: 0;
+  font-size: var(--fs-xs); font-weight: 600; color: var(--accent-fg); font-family: inherit;
+  background: var(--accent); border: 1px solid var(--accent); border-radius: var(--r-sm);
+  padding: var(--sp-4) var(--sp-11); cursor: pointer; white-space: nowrap;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease); z-index: var(--z-code);
+}
+.codewrap .cpcode:hover { background: var(--accent-hover); }
+
+
+.casedots { display: flex; gap: var(--sp-5); align-items: center; flex-wrap: wrap; }
+.casedots i {
+  /* 24px（WCAG 2.2 SC 2.5.8 最小目标尺寸）：这几枚是预览面板里的色点，
+     是「细看这个色」的入口，还要能开右键菜单，18px 在触屏上基本点不准。 */
+  width: 24px; height: 24px; border-radius: var(--r-sm); border: 1px solid var(--swatch-ring);
+  cursor: pointer; transition: transform .12s var(--ease); display: inline-block;
+}
+.casedots i:hover { transform: scale(1.2); }
+.codewrap { position: relative; margin-top: 0; }
+pre.code {
+  background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: var(--sp-11) var(--sp-13); font-family: var(--font-mono);
+  font-size: var(--fs-sm); line-height: 1.75; overflow-x: auto; color: var(--code-ink); white-space: pre;
+}
+/* 轻量语法高亮：只影响显示（innerHTML 注入转义后的分段），复制仍取原始字符串 */
+pre.code .cm { color: var(--code-cm); font-style: italic; }   /* 对 code 面板 4.6（浅）/ 5.0（深），过 AA */
+pre.code .st { color: var(--code-st); }
+pre.code .kw { color: var(--code-kw); font-weight: 600; }
+/* 窄面板：允许折行，避免横向裁切；面板够宽时（容器查询）恢复等宽不折行 */
+.curSide pre.code { white-space: pre-wrap; word-break: break-all; }
+@container side (min-width: 620px) { .curSide pre.code { white-space: pre; word-break: normal; overflow-x: auto; } }
+

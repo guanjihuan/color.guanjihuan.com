@@ -1,0 +1,709 @@
+/* ===== 设计令牌（三层体系） =====
+   1) 基础刻度 --p-*：OKLCH 校准的原始色阶，只被语义层引用，不在组件里直接使用。 */
+/* 降级机制是「hex 兜底 + 文件末尾 @supports 里的 oklch 覆盖」两段式：老内核不认识
+   oklch() 会整条丢弃声明，自动回退到上一行 hex；两段色值严格一一对应
+   （hex 就是同一个 oklch 值量化到 sRGB 的结果），只改其中一行会渲染出两套颜色。 */
+/* tools/check_tokens.py 守门：一一对应、刻度单调性、双主题对比度、架构纪律全过才算数。 */
+/* 刻度命名契约：索引递增 = 明度递减（0 最浅，N 最深），两族同规则。
+   --p-gray-*   浅色主题中性阶（冷灰，hue 250）：0–1 表面 · 2–3 面板 · 4–5 描边 · 6–9 文字
+   --p-slate-*  深色主题中性阶（冷灰，hue 255）：0–3 文字 · 4–5 描边 · 6–9 表面 */
+/* 品牌 / 状态色用 -l（浅色主题）/ -d（深色主题）后缀区分同一语义的两套取值；
+   色系身份色也一律分 -l / -d 两档——一颗色点在浅底上该有多亮、
+   与它在深底上该有多亮，是两件不同的事。 */
+/* 状态色族的刻度契约（accent / success / warning / danger 四族同规则）：
+     前景 <色>      状态本身的那颗色（文字、图标、描边主色）
+     淡底 <色>-bg   同色相的高明度低饱和染色，作状态块的底 */
+/* 描边 <色>-line 与 --p-warning-line-* 同一明度档（浅色 L≈0.843 / 深色 L≈0.371），
+   四个状态的 chip 描边分量一致，不会出现「绿色框比黄框重」；
+   淡底一律不低于 4.5:1 的前景对比。 */
+/* 注意：四族状态色互相之间也必须色觉安全——本站承诺「红/绿/蓝色盲下两两
+   ΔE2000 ≥ 5 才算色盲安全」，拿这把尺子量自家的 success 与 danger 就不合格。 */
+/* success 的色相因此取 165（春绿 / 青绿），绿里多带一点蓝，绿色盲模拟后落到
+   偏青的一支，与红色的距离拉开到 ΔE 6.9~9.0。逐色实测见 check_tokens.py。 */
+/* 2) 语义层 --ink/--card/--success/…：组件唯一允许引用的层，dark/light 各一份。
+   默认主题是浅色（写在基础层 :root），深色那套写在 [data-theme="dark"]（同为
+   (0,1,0)，靠源码顺序覆盖）；没有 JS（内联脚本被 CSP 拦掉）时也是浅色。 */
+/* 3) 组件层（圆角/阴影/字号等非颜色 token）：直接在 :root 定义。 */
+/* 对比度实测（tools/check_tokens.py 校验；基线为 --card，括号内为 --bg / --bg-soft）：
+     light  ink 17.6(16.1/15.0) · muted 6.9(6.3/5.8) · faint 5.4(4.9/4.6) · accent 6.4(5.8/5.4)
+            success 5.4(4.9) · warning 6.5(5.9) · danger 6.3(5.8) · accent-fg 6.4
+            line2 3.6(3.3/3.1) · fav 5.7(5.2/4.8) · code-cm 4.6 · code-st 4.6 */
+/*     dark   ink 13.9(15.4/14.7) · muted 6.6(7.4/7.0) · faint 5.4(6.0/5.7) · accent 7.1(7.9/7.5)
+            success 7.0(7.8) · warning 7.9(8.7) · danger 6.6(7.3) · accent-fg 7.9
+            line2 3.2(3.5/3.3) · fav 9.5 · code-cm 5.0 · code-st 7.9 */
+/* 色系圆点（非文本对比，对 --card；白族/黑族两例由 1px 描边承担，见刻度段）：
+     light  红 4.3 · 橙棕 3.2 · 黄 3.2 · 绿 3.4 · 青 3.4 · 蓝 5.4 · 紫 5.3 · 粉紫 4.1 · 灰 3.2
+     dark   红 3.4 · 橙棕 5.5 · 黄 8.8 · 绿 4.3 · 青 4.3 · 蓝 3.8 · 紫 3.5 · 粉紫 3.6 · 灰 5.5 */
+/* 文字一律 ≥4.5:1（AA），控件描边 ≥3:1（WCAG 1.4.11 非文本对比度）；
+   收藏星标 ★ 承载「已收藏 / 未收藏」这个状态，是内容而不是装饰，同样要 ≥4.5:1。 */
+
+:root {
+  color-scheme: light;
+
+  /* ===== 1. 基础刻度（primitive scales） ===== */
+  /* 浅色主题中性阶：索引递增 = 越深 */
+  --p-gray-0: #FFFFFF;   /* oklch(1.000 0.000 250)  card 卡片面 */
+  --p-gray-1: #F5F7F9;   /* oklch(0.975 0.003 250)  code-bg 代码底 */
+  --p-gray-2: #F2F5F7;   /* oklch(0.968 0.004 250)  bg 页面底 */
+  --p-gray-3: #E9EDF0;   /* oklch(0.944 0.006 250)  bg-soft 面板底 */
+  --p-gray-4: #E0E4E9;   /* oklch(0.918 0.008 250)  line 发丝描边（装饰性） */
+  --p-gray-5: #82878E;   /* oklch(0.622 0.012 254)  line2 控件描边（对 card 3.6:1） */
+  --p-gray-6: #626B79;   /* oklch(0.525 0.024 258)  faint 弱文字 */
+  --p-gray-7: #525B6A;   /* oklch(0.470 0.026 259)  muted 次文字 */
+  --p-gray-8: #29313D;   /* oklch(0.310 0.024 258)  code-ink 代码正文 */
+  --p-gray-9: #121926;   /* oklch(0.212 0.028 262)  ink 正文 */
+  /* 深色主题中性阶：索引递增 = 越深 */
+  --p-slate-0: #E8EAED;  /* oklch(0.936 0.005 255)  ink 正文 */
+  --p-slate-1: #C4CAD2;  /* oklch(0.838 0.013 254)  code-ink 代码正文 */
+  --p-slate-2: #9AA4AF;  /* oklch(0.713 0.020 251)  muted 次文字 */
+  --p-slate-3: #8A939E;  /* oklch(0.660 0.020 253)  faint 弱文字 */
+  --p-slate-4: #646C77;  /* oklch(0.527 0.020 257)  line2 控件描边（对 card 3.2:1） */
+  --p-slate-5: #232931;  /* oklch(0.279 0.017 255)  line 发丝描边（装饰性） */
+  --p-slate-6: #181E25;  /* oklch(0.232 0.016 256)  card 卡片面 */
+  --p-slate-7: #141920;  /* oklch(0.211 0.016 258)  bg-soft 面板底 */
+  --p-slate-8: #12161C;  /* oklch(0.198 0.015 260)  code-bg 代码底 */
+  --p-slate-9: #0F131A;  /* oklch(0.186 0.015 260)  bg 页面底 */
+  /* 品牌蓝（accent）：light 用深靛蓝，dark 提亮降饱和 */
+  --p-blue-l: #365F9F;   /* oklch(0.487 0.113 259) */
+  --p-blue-d: #81ACE2;   /* oklch(0.735 0.091 254) */
+  /* accent 的悬停变体：浅底提亮、深底压暗——方向相反，因为深色主题的 accent
+     本来就是亮蓝，再提亮只会和深色字撞在一起。 */
+  --p-blue-hover-l: #3A67AC; /* oklch(0.516 0.121 259) */
+  --p-blue-hover-d: #79A5DA; /* oklch(0.710 0.091 254) */
+  /* 成功绿：色相 165（春绿 / 青绿），不是普通的草绿 150——绿里多带一点蓝，
+     绿色盲模拟后不再与 danger 的红撞成同一颗橄榄色（理由见文件头）。 */
+  --p-green-l: #007A52;  /* oklch(0.505 0.128 165) */
+  --p-green-d: #44BB8F;  /* oklch(0.713 0.125 165) */
+  /* 警示琥珀 */
+  --p-amber-l: #805605;  /* oklch(0.487 0.101 75) */
+  --p-amber-d: #D4AC5A;  /* oklch(0.764 0.111 84) */
+  /* 危险红 */
+  --p-red-l: #A23F3B;    /* oklch(0.503 0.133 25) */
+  --p-red-d: #DE8D7D;    /* oklch(0.722 0.102 32) */
+  /* 收藏星标金：浅底要压暗才够 4.5:1，深底要提亮才够 4.5:1，两套取值不是同一颗。
+     浅色那颗 #856100（对 card 5.7:1 / bg 5.2:1 / bg-soft 4.8:1）——★ 是
+     「已收藏 / 未收藏」的状态载体，属于内容而非装饰；深色那颗 #E1C053 已有 9.5:1。 */
+  --p-star-l: #856100;   /* oklch(0.516 0.106 83) */
+  --p-star-d: #E1C053;   /* oklch(0.815 0.132 92) */
+  /* 色块小字的「深字」：比纯黑多一点冷调（纯黑在暖色块上显脏），
+     两主题同值——它选的是「这块底上黑还是白更读得出来」，与页面主题无关 */
+  --p-near-black: #04060A; /* oklch(0.121 0.012 259) */
+  /* 状态色族的底色与描边（四族同口径：淡底 = 高明度低饱和染色，描边 = 与 warning 同明度档） */
+  --p-accent-bg-l: #E9EDF4;    /* oklch(0.945 0.010 262) */
+  --p-accent-bg-d: #202C3C;    /* oklch(0.290 0.033 256) 深一档：弱文字 --faint 压在上面要够 4.5:1 */
+  --p-accent-line-l: #B9CDEB;  /* oklch(0.843 0.047 258) */
+  --p-accent-line-d: #334155;  /* oklch(0.372 0.039 257) */
+  --p-success-bg-l: #E0F4EB;   /* oklch(0.951 0.025 165) */
+  --p-success-bg-d: #1C2D26;   /* oklch(0.280 0.027 165) */
+  --p-success-line-l: #9DDCBF; /* oklch(0.843 0.075 165) */
+  --p-success-line-d: #27483A; /* oklch(0.371 0.046 165) */
+  --p-warning-bg-l: #FBF3E4;   /* oklch(0.966 0.022 83) */
+  --p-warning-bg-d: #2A2416;   /* oklch(0.263 0.026 87) */
+  --p-warning-line-l: #E3C98A; /* oklch(0.843 0.086 88) */
+  --p-warning-line-d: #4A3F1E; /* oklch(0.371 0.052 91) */
+  --p-danger-bg-l: #FCECEA;    /* oklch(0.955 0.018 26) */
+  --p-danger-bg-d: #362321;    /* oklch(0.279 0.030 26) */
+  --p-danger-line-l: #F0BDB8;  /* oklch(0.842 0.059 25) */
+  --p-danger-line-d: #563734;  /* oklch(0.372 0.045 26) */
+  /* accent 实心按钮里的计数小片底：合成结果固定为不透明色——对比度不再依赖
+     「它正好压在什么底上」这种隐含前提。 */
+  --p-chip-l: #E7ECF3;          /* oklch(0.941 0.011 257) */
+  --p-chip-d: #6A8DB9;          /* oklch(0.635 0.077 254) */
+  /* 色系身份色（筛选面板里的色系圆点）：每族两档明度——-l 浅色主题用、
+     -d 深色主题用。色相（H）与彩度（C）两档相同，只有明度（L）按主题各取一档：
+     「这颗色在当前底色上看得见吗」是明度问题，与底色绑定。 */
+/* 浅色档（-l）压深到对白卡片 ≥3.16:1（黄最深、橙棕次之、灰再其次）；
+   深色档（-d）提亮到对深卡片 ≥3.31:1（蓝 3.10 / 紫 3.16 贴线，一并提到
+   与同排其他色点同档的 L≈0.605）。 */
+/* 两档取值相同的族（红/绿/青/品红/白/黑）不是「不用分」，而是两档恰好都站得住。 */
+/* 例外两族：白族在浅色主题、黑族在深色主题——填色必须如实取白 / 取黑，
+   否则就不是这一族了；而任何近白压白底、任何近黑压黑底都不可能达到 3:1
+   （相对亮度须同时 ≤0.30 且 ≥0.149）。 */
+/* 这两颗的可辨识由描边承担：.hsw 的 1px 环用 --swatch-ring（= --line2），
+   对卡片恒 ≥3:1（浅色 3.6 / 深色 3.2），填色负责「这一族是白/黑」。
+   check_tokens.py 把这两条例成明文豁免。 */
+  --p-hue-red-l: #E23A2E;      /* oklch(0.603 0.206 29) */
+  --p-hue-red-d: #E23A2E;      /* oklch(0.603 0.206 29) */
+  --p-hue-orange-l: #D97819;   /* oklch(0.668 0.154 57) 浅底要压深：对白卡 3.16:1 */
+  --p-hue-orange-d: #E8862E;   /* oklch(0.712 0.154 57) 对深卡 5.50:1 */
+  --p-hue-yellow-l: #B28C01;   /* oklch(0.657 0.134 89) 浅底要压深：对白卡 3.16:1 */
+  --p-hue-yellow-d: #F2C231;   /* oklch(0.834 0.158 89) 对深卡 8.75:1 */
+  --p-hue-green-l: #319E43;    /* oklch(0.618 0.163 146) */
+  --p-hue-green-d: #319E43;    /* oklch(0.618 0.163 146) */
+  --p-hue-cyan-l: #1799A6;     /* oklch(0.625 0.103 206) */
+  --p-hue-cyan-d: #1799A6;     /* oklch(0.625 0.103 206) */
+  --p-hue-blue-l: #2A6CB0;     /* oklch(0.524 0.126 252) */
+  --p-hue-blue-d: #3D7DC1;     /* oklch(0.579 0.124 252) 深底要提亮：对深卡 3.42:1 */
+  --p-hue-purple-l: #8A4FBF;   /* oklch(0.548 0.172 306) */
+  --p-hue-purple-d: #9A5FD0;   /* oklch(0.600 0.172 306) 深底要提亮：对深卡 3.43:1 */
+  --p-hue-magenta-l: #D6478B;  /* oklch(0.616 0.189 355) */
+  --p-hue-magenta-d: #D6478B;  /* oklch(0.616 0.189 355) */
+  --p-hue-gray-l: #8A9298;     /* oklch(0.655 0.013 240) 浅底要压深：对白卡 3.16:1 */
+  --p-hue-gray-d: #98A0A6;     /* oklch(0.701 0.013 240) 对深卡 5.52:1 */
+  --p-hue-white-l: #FFFFFF;    /* oklch(1.000 0.000 0) —— C*=0，色相无意义，记 0 */
+  --p-hue-white-d: #FFFFFF;    /* oklch(1.000 0.000 0) */
+  --p-hue-black-l: #26282B;    /* oklch(0.276 0.006 258) —— 软黑：纯黑在深色主题上会糊掉，
+                                  这一档 L*=0.28，按站内判据落在「灰」族而非「黑」族 */
+  --p-hue-black-d: #26282B;    /* oklch(0.276 0.006 258) */
+  /* 三种风格徽标的身份色（学术复用 accent；另两颗各自独立） */
+  --p-badge-gf-l: #9A2E29;     /* oklch(0.465 0.144 27) */
+  --p-badge-gf-l-bg: #F7E9E7;  /* oklch(0.945 0.016 27) */
+  --p-badge-gf-d: #E08A7A;     /* oklch(0.719 0.109 31) */
+  /* 深色主题的徽标淡底是暗调同色相染色，与「学术」（--p-accent-bg-d，蓝调）、
+     「色盲安全」（--p-success-bg-d，绿调）同口径，两套主题才是一套徽标语言。
+     暗底的彩度比亮底高一档（0.033 vs 0.016/0.023）：暗底上同彩度的染色看不出是染色。 */
+  --p-badge-gf-d-bg: #3A2521;  /* oklch(0.290 0.033 31) */
+  --p-badge-md-l: #7A6421;     /* oklch(0.512 0.089 91) */
+  --p-badge-md-l-bg: #F2EDDC;  /* oklch(0.945 0.023 93) */
+  --p-badge-md-d: #C9B878;     /* oklch(0.782 0.085 95) */
+  --p-badge-md-d-bg: #302B18;  /* oklch(0.290 0.033 95) */
+  /* 代码高亮：注释 / 字符串（关键词复用 accent） */
+  --p-code-cm-l: #657063;      /* oklch(0.532 0.024 141) */
+  --p-code-st-l: #9A5B2E;      /* oklch(0.534 0.102 54) */
+  --p-code-cm-d: #7D8A7D;      /* oklch(0.619 0.024 145) */
+  --p-code-st-d: #D9A06A;      /* oklch(0.748 0.098 64) */
+
+  /* ===== 1b. 带透明度的刻度（alpha variants） =====
+     半透明表面层（吸顶工具栏 / 浮层胶囊 / 色块角钮）与半透明投影（选中态外发光 /
+     选中分段控件的落影）用预先算好的 rgba() 刻度：color-mix() 的浏览器支持比
+     oklch() 晚一代（Safari 16.2 才进），认得 oklch 却认不得 color-mix 的内核上
+     这些变量会整条作废，吸顶工具栏与结果条背景会整块消失。 */
+/* 命名 = 基色刻度 + -a + 透明度百分比；tools/check_tokens.py 守门核对
+   「RGB 部分必须与基色刻度一致、alpha 必须与后缀一致」，防止两处走样。 */
+  --p-blue-l-a16: rgba(54, 95, 159, 0.16);    /* accent 外发光（浅色） */
+  --p-blue-d-a16: rgba(129, 172, 226, 0.16);  /* accent 外发光（深色） */
+  --p-gray-9-a18: rgba(18, 25, 38, 0.18);     /* ink 落影（浅色） */
+  --p-slate-0-a18: rgba(232, 234, 237, 0.18);  /* ink 落影（深色） */
+  --p-gray-2-a92: rgba(242, 245, 247, 0.92);  /* bg 吸顶层（浅色） */
+  --p-slate-9-a92: rgba(15, 19, 26, 0.92);    /* bg 吸顶层（深色） */
+  --p-gray-0-a88: rgba(255, 255, 255, 0.88);  /* card 浮层（浅色） */
+  --p-slate-6-a88: rgba(24, 30, 37, 0.88);    /* card 浮层（深色） */
+  --p-gray-0-a82: rgba(255, 255, 255, 0.82);  /* card 小钮（浅色） */
+  --p-slate-6-a82: rgba(24, 30, 37, 0.82);    /* card 小钮（深色） */
+
+  /* ===== 2. 语义层（semantic）— 浅色（默认主题） =====
+     浅色语义层只写一份，深色那套在文件后面的 [data-theme="dark"] 块里。 */
+  --bg: var(--p-gray-2);
+  --bg-soft: var(--p-gray-3);
+  --card: var(--p-gray-0);
+  --ink: var(--p-gray-9);
+  --muted: var(--p-gray-7);
+  --faint: var(--p-gray-6);
+  --line: var(--p-gray-4);          /* 发丝描边（装饰性）：卡片边、面板边、分隔线，
+                                      以及带文字标签的按钮/胶囊——文字已说明这是什么控件，边界不必承担识别责任 */
+  --line2: var(--p-gray-5);         /* 控件描边（≥3:1，WCAG 1.4.11）：边界就是唯一识别线索的控件——
+                                      文本输入框、原生下拉框、图标按钮、拖放区 */
+  --accent: var(--p-blue-l);
+  --accent-bg: var(--p-accent-bg-l);
+  --accent-line: var(--p-accent-line-l);
+  --accent-fg: var(--p-gray-0);     /* accent 底上的文字 */
+  --accent-hover: var(--p-blue-hover-l);   /* accent 实心块的悬停态 */
+  /* 状态色三件套：前景 / 淡底 / 描边。四族同口径——
+     淡底 = 同色相高明度染色，描边 = 与 --warning-line 同一明度档。
+     前景压在自家淡底上恒 ≥4.5:1（实测见文件头的基线表）。 */
+  --success: var(--p-green-l);
+  --success-bg: var(--p-success-bg-l);
+  --success-line: var(--p-success-line-l);
+  --warning: var(--p-amber-l);
+  --warning-bg: var(--p-warning-bg-l);
+  --warning-line: var(--p-warning-line-l);
+  --danger: var(--p-red-l);
+  --danger-bg: var(--p-danger-bg-l);
+  --danger-line: var(--p-danger-line-l);
+  /* 禁用态文字：比 --faint 还「退」一档，且不跟着高对比度偏好一起变亮——
+     prefers-contrast: more 会把 --faint 提到 --muted，用户主动要求更高对比度时
+     禁用控件反而比正常文字更显眼，语义正好拧了。 */
+  --disabled-fg: var(--p-gray-6);
+  --fav: var(--p-star-l);
+  --toast-bg: var(--p-gray-9);
+  --toast-fg: var(--p-gray-0);
+  --code-bg: var(--p-gray-1);
+  --code-ink: var(--p-gray-8);
+  --dot-ring: rgba(18,25,38,0.20);
+  /* 代码高亮三色：cm 注释 · st 字符串 · kw 关键词（kw 复用 accent） */
+  --code-cm: var(--p-code-cm-l);
+  --code-st: var(--p-code-st-l);
+  /* 徽标身份色 */
+  --badge-guofeng: var(--p-badge-gf-l);
+  --badge-guofeng-bg: var(--p-badge-gf-l-bg);
+  --badge-modern: var(--p-badge-md-l);
+  --badge-modern-bg: var(--p-badge-md-l-bg);
+  /* 色系身份色（筛选面板里的色系圆点）：浅色主题取 -l 档明度，深色主题取 -d 档，
+     色相与彩度不变（两档明度的理由见文件上方刻度段）。 */
+  --hue-red: var(--p-hue-red-l);
+  --hue-orange: var(--p-hue-orange-l);
+  --hue-yellow: var(--p-hue-yellow-l);
+  --hue-green: var(--p-hue-green-l);
+  --hue-cyan: var(--p-hue-cyan-l);
+  --hue-blue: var(--p-hue-blue-l);
+  --hue-purple: var(--p-hue-purple-l);
+  --hue-magenta: var(--p-hue-magenta-l);
+  --hue-gray: var(--p-hue-gray-l);
+  --hue-white: var(--p-hue-white-l);
+  --hue-black: var(--p-hue-black-l);
+  /* accent 实心按钮里的计数小片：反白底 + accent 字。底色是不透明的实色——
+     半透明底的对比度取决于它恰好压在什么底上，写成实色后才是可核算的。 */
+  --accent-chip-bg: var(--p-chip-l);
+  /* accent 实心按钮里那枚计数小片：浅底上是「淡底 + 深蓝字」，
+     字色用 --accent（深蓝）而不是 --accent-fg（白）——白字压在这块淡底上
+     读不出来（深色那套反过来：亮蓝底配近黑字）。 */
+  --accent-chip-fg: var(--accent);
+  /* 浮层遮罩：两主题同一层语义，只差不透明度 */
+  --scrim: rgba(16,18,24,0.52);
+  /* 选中态的两处投影色收成 token：含义（哪层投影）比数字清楚，
+     取值用 alpha 刻度（见文件上方 1b 段），不再依赖 color-mix()。 */
+  --accent-glow: var(--p-blue-l-a16);   /* 选中卡片的外发光 */
+  --shadow-on: var(--p-gray-9-a18);      /* 选中分段控件的落影 */
+  /* 半透明表面层按「这一层浮在什么上面」分成三个 token（92/88/82），
+     含义比数字清楚，改一次不用改三处。 */
+  --surface-sticky: var(--p-gray-2-a92);   /* 吸顶的工具栏 / 筛选条 */
+  --surface-float:  var(--p-gray-0-a88);   /* 浮在卡片上的小胶囊 */
+  --surface-chip:   var(--p-gray-0-a82);   /* 色块角上的小圆钮 */
+  /* 文本选区：浏览器默认高亮是系统蓝，在深色主题下是一块突兀的亮蓝，
+     也和品牌色无关。改用品牌色的淡底 + accent 字，两主题都读得出来。 */
+  --selection-bg: var(--p-accent-bg-l);
+  --selection-fg: var(--accent);
+
+  /* ===== 2b. 两主题共用的语义 token（var() 引用，自动跟随主题） =====
+     取值不是写死的颜色，而是 var() 引用另一层——引用谁就等于谁，主题块不必
+     再抄一份：主题块覆盖的是被引用的那一层，这些 token 自动跟着换主题。 */
+/* 只有 var() 引用、或两主题本就同值的常量，才可以只写在基础层——守门脚本据此
+   判断「主题块漏了某个 token」是不是 bug。 */
+  /* 纯色块的描边（色块本身是唯一识别线索时用）：--dot-ring 是半透明发丝环，
+     压在色块自己身上会染成色块的深浅（白/浅黄色块在白底面板上和底色糊成一个
+     空白圆点）；这里给不透明的控件描边，环自己站得住。 */
+/* 两种上法，用途不同：① inset 0 0 0 1px —— 大面积填充色块（.pal .sw .c、
+   .chip .box、.cmb .strip .s、.picksw .psw i），环画在填充之内，色块外框尺寸
+   不变（一排色块外框一致才不会一格宽一格窄）。 */
+/* ② border: 1px solid —— 小圆点 / 小方块（.hsw、.rchip i、.simitem i、
+   .pn i 等）：元素本身是「一个点」，填充被边框内缩 2px 无所谓，还省掉一个
+   box-shadow 层。选哪条看「这个元素是填充主体还是点缀」：主体用 inset，点缀用 border。 */
+  --swatch-ring: var(--line2);
+  /* 图表用（SVG 内不能引用 CSS 变量，这里由 JS 读解析值再拼进 SVG） */
+  --chart-bg: var(--card);
+  --chart-grid: var(--line);
+  --chart-axis: var(--code-ink);
+  --chart-ink: var(--muted);
+  --chart-panel: var(--card);        /* 饼图扇区描边 / 热图补端点 */
+  --code-kw: var(--accent);
+  /* 输入框占位文字：浏览器默认灰不随主题走，对比度也不可控 */
+  --placeholder: var(--faint);
+  /* 焦点环：键盘导航的可见落点，独立成 token 便于按状态整体调整 */
+  --focus-ring: var(--accent);
+  /* 原生表单控件（复选框 / 单选框）的勾选色：默认是系统蓝，不是品牌色 */
+  --control-accent: var(--accent);
+  /* 色系身份色不写在这里：它们按主题各取一档明度（--p-hue-*-l / --p-hue-*-d），
+     随主题变，因此住在两块主题层——浅色语义层（:root）指向 -l 档，
+     深色语义层（[data-theme="dark"]）指向 -d 档。组件与 JS 只认 --hue-* 这一层语义名。 */
+  /* 色块内 HEX 字的双层描边：内亮外暗。字色由 JS 按色块明暗在黑/白之间选，
+     单层暗色描边遇到深色字就成了无效描边，双层才能在任何色块上都读得出来 */
+  --text-halo: 0 0 3px rgba(255,255,255,0.55), 0 0 6px rgba(0,0,0,0.45);
+  /* 色块上的小字（HEX / 名称标签）：深色块上用近黑、浅色块上用白。
+     两主题同值——它选的是「这块底上黑还是白更读得出来」，与页面主题无关。
+     JS 的 textOn() 按对比度交叉点在两者间选，不拍固定阈值。 */
+  --swatch-label-dark: var(--p-near-black);
+  --swatch-label-light: var(--p-gray-0);
+  /* 纸白：导出 PNG 的底色、「对白底对比度」的参照白。两主题同值——
+     它量的是「这个色配白底/白纸看不看得清」，与屏幕主题无关 */
+  --paper: var(--p-gray-0);
+
+  /* ===== 3. 组件层（非颜色） ===== */
+  /* 分栏比例：右侧「实时预览」面板占内容区宽度的百分比，默认 38（内容 62）。
+     --split-n 是无单位形式（0~1），两栏宽度按「扣掉 12px 缝隙后的可用宽度」切分，
+     拖拽落点与百分比一一对应；它是唯一数据源。 */
+/* layout.css 里预览面板 = --split-n 份、内容 = (1 - --split-n) 份，所以这里的
+   静态默认值必须与 09-shell.js 的 SPLIT_DEFAULT=38 一致：写成 0.62 会把
+   JS 生效前的首帧 / 无 JS 布局左右颠倒。 */
+  --split-n: 0.38;
+  /* 吸顶高度：由 09-shell.js 实测后写回行内变量；此处给出首屏默认值（未测量时用）。
+     --nav-h 只算工具栏一条；页头在桌面端也吸顶，它的高度另记在 --head-h。
+     「视口顶部被占掉多少」是两条的和，写成 --stack-h：
+     所有「吸在谁下面」「面板留多高」的算式一律用 --stack-h，别再自己加 --nav-h。 */
+  --nav-h: 52px;
+  /* 页头（品牌行）高度：桌面端吸顶时才有值，窄屏页头不吸顶，写回 0 */
+  --head-h: 0px;
+  /* 吸顶区总高 = 页头 + 工具栏（页头不吸顶时等于工具栏高） */
+  --stack-h: calc(var(--head-h) + var(--nav-h));
+  --resbar-h: 0px;
+  /* 圆角四级：sm=6 小钮/小图 · md=8 容器/代码条 · lg=12 卡片/面板 · xl=14 浮层 · pill=999 胶囊 */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 14px;
+  --r-pill: 999px;
+  /* 色板卡片里那条色带的高度。卡片右上角的操作钮悬浮在它上方，两者必须联动，
+     改色带高度不能和它脱节。 */
+  --sw-h: 46px;
+  /* 阴影分级：1=静置卡片 · 2=悬浮 · pop=模态浮层。
+     浅色主题用近黑影（在浅底上近黑影本就成立）；深色那套用纯黑 + 更高透明度，
+     写在 [data-theme="dark"] 块里（近黑的影子压在近黑的页面底上只差 1 个色阶，
+     这枚令牌在深色主题下会失效，卡片悬停只剩 1px 位移反馈）。 */
+  --shadow-2: var(--shadow-lg);
+  --shadow-pop: 0 24px 64px rgba(0,0,0,0.35);
+  /* 字号六级：xs=11 辅助徽标 · sm=12 说明/代码 · md=13 标签/正文辅助 ·
+     base=14 正文 · lg=16 区块标题 · xl=19 页头标题 */
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-base: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 19px;
+  --shadow: 0 1px 2px rgba(18,25,38,0.05), 0 1px 1px rgba(18,25,38,0.03);
+  --shadow-lg: 0 6px 24px rgba(18,25,38,0.10), 0 2px 6px rgba(18,25,38,0.06);
+  --dur: .15s;
+  --ease: cubic-bezier(.3,.7,.4,1);
+  /* 等宽字体栈抽成 token：改一次字体不用改多处。 */
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+  /* 「复制」图标（色板卡右上角那枚按钮）。用作 mask：形状来自 SVG 的 alpha，
+     颜色来自 currentColor——一个图标在任何主题、任何文字色下都跟着走。 */
+/* 注意：这个令牌必须存在——components.css 里写着 mask: var(--icon-copy)，
+   变量不存在时 mask 整条作废，::before 只剩 background: currentColor，
+   每张色板卡右上角会多出一个实心方块。 */
+  --icon-copy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='1.5' y='1.5' width='8' height='10' rx='1.5'/%3E%3Crect x='6.5' y='4.5' width='8' height='10' rx='1.5'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* ===== 间距（spacing） =====
+     几百条 padding / margin / gap 统一走这一组 token：字面 px 曾分布在
+     27 个取值上，「把面板内边距收一档」得在 4 个文件里 grep 27 个魔法数字。
+     将来若要换成更「整」的台阶（4 / 8 / 12 / 16 …），改这里的数值即可。 */
+  --sp-1: 1px;
+  --sp-1_5: 1.5px;
+  --sp-2: 2px;
+  --sp-2_5: 2.5px;
+  --sp-3: 3px;
+  --sp-4: 4px;
+  --sp-5: 5px;
+  --sp-6: 6px;
+  --sp-7: 7px;
+  --sp-8: 8px;
+  --sp-9: 9px;
+  --sp-10: 10px;
+  --sp-11: 11px;
+  --sp-12: 12px;
+  --sp-13: 13px;
+  --sp-14: 14px;
+  --sp-16: 16px;
+  --sp-18: 18px;
+  --sp-20: 20px;
+  --sp-22: 22px;
+  --sp-24: 24px;
+  --sp-26: 26px;
+  --sp-30: 30px;
+  --sp-34: 34px;
+  --sp-64: 64px;
+
+  /* ===== 层级（z-index） =====
+     层叠关系照这组 token 排：工具栏 50 > 页头 49 > 展开把手 45 > 窄屏预览条 40 >
+     结果条 20 > 分隔条 6。加新浮层时照着排即可，不必猜谁的数字大。 */
+  --z-inset: -1;      /* 元素内部的伪元素垫底 */
+  --z-card-btn: 1;    /* 卡片内浮在色块之上的小按钮 */
+  --z-code: 1;        /* 代码块内的层叠 */
+  --z-splitter: 6;    /* 分隔条 */
+  --z-resbar: 20;     /* 吸顶结果条 */
+  --z-head: 49;       /* 吸顶页头（在工具栏之下：它俩上下相邻，不叠着） */
+  --z-peek: 40;       /* 窄屏顶部预览条 */
+  --z-reopen: 45;     /* 收起态的展开把手 */
+  --z-sticky: 50;     /* 吸顶工具栏 */
+  --z-modal: 80;      /* 模态浮层遮罩（近似色 / 导入 / 取色） */
+  --z-zoom: 85;       /* 全屏预览浮层（盖在模态之上） */
+  --z-menu: 92;       /* 右键复制菜单（要在浮层之上才能点得到） */
+  --z-toast: 99;      /* 复制提示条 */
+}
+
+/* ===== 深色主题：显式选深色时才覆盖 =====
+   默认主题是浅色（基础层 :root 就是浅色语义层），深色是用户明确选了深色时
+   才生效的覆盖层。选择器 [data-theme="dark"] 与 :root 同为 (0,1,0)，
+   靠源码顺序取胜——本块必须排在 :root 之后（打印块与增强块同理）。 */
+/* 两套主题的 token 名单必须一致：浅色在 :root、深色在这里，只在深色块里漏掉
+   一个，两主题就会渲染出两套颜色——check_tokens.py 的「两套主题语义 token 齐备」
+   守门核对这件事。 */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ===== 2. 语义层 — dark ===== */
+  --bg: var(--p-slate-9);
+  --bg-soft: var(--p-slate-7);
+  --card: var(--p-slate-6);
+  --ink: var(--p-slate-0);
+  --muted: var(--p-slate-2);
+  --faint: var(--p-slate-3);
+  --line: var(--p-slate-5);          /* 发丝描边（装饰性）：卡片边、面板边、分隔线，
+                                      以及带文字标签的按钮/胶囊——文字已说明这是什么控件，边界不必承担识别责任 */
+  --line2: var(--p-slate-4);         /* 控件描边（≥3:1，WCAG 1.4.11）：边界就是唯一识别线索的控件——
+                                      文本输入框、原生下拉框、图标按钮、拖放区 */
+  --accent: var(--p-blue-d);
+  --accent-bg: var(--p-accent-bg-d);
+  --accent-line: var(--p-accent-line-d);
+  --accent-fg: var(--p-slate-9);     /* 提亮后的 accent 底用深字 */
+  --accent-hover: var(--p-blue-hover-d);   /* accent 实心块的悬停态 */
+  /* 状态色三件套：前景 / 淡底 / 描边。四族同口径——
+     淡底 = 同色相高明度染色，描边 = 与 --warning-line 同一明度档。
+     前景压在自家淡底上恒 ≥4.5:1（实测见文件头的基线表）。 */
+  --success: var(--p-green-d);
+  --success-bg: var(--p-success-bg-d);
+  --success-line: var(--p-success-line-d);
+  --warning: var(--p-amber-d);
+  --warning-bg: var(--p-warning-bg-d);
+  --warning-line: var(--p-warning-line-d);
+  --danger: var(--p-red-d);
+  --danger-bg: var(--p-danger-bg-d);
+  --danger-line: var(--p-danger-line-d);
+  /* 禁用态文字（深色主题）：与浅色那套同口径——比 --faint 弱，且不随高对比度变亮。
+     深色主题的 --faint 是 --p-slate-3，这里取同档。 */
+  --disabled-fg: var(--p-slate-3);
+  --fav: var(--p-star-d);
+  --toast-bg: var(--p-slate-0);
+  --toast-fg: var(--p-slate-9);
+  --code-bg: var(--p-slate-8);
+  --code-ink: var(--p-slate-1);
+  --dot-ring: rgba(232,234,237,0.24);
+  /* 代码高亮三色：cm 注释 · st 字符串 · kw 关键词（kw 复用 accent） */
+  --code-cm: var(--p-code-cm-d);
+  --code-st: var(--p-code-st-d);
+  /* 徽标身份色 */
+  --badge-guofeng: var(--p-badge-gf-d);
+  --badge-guofeng-bg: var(--p-badge-gf-d-bg);
+  --badge-modern: var(--p-badge-md-d);
+  --badge-modern-bg: var(--p-badge-md-d-bg);
+  /* 色系身份色（筛选面板里的色系圆点）：深色主题取 -d 档明度，浅色主题取 -l 档，
+     色相与彩度不变（两档明度的理由见文件上方刻度段）。 */
+  --hue-red: var(--p-hue-red-d);
+  --hue-orange: var(--p-hue-orange-d);
+  --hue-yellow: var(--p-hue-yellow-d);
+  --hue-green: var(--p-hue-green-d);
+  --hue-cyan: var(--p-hue-cyan-d);
+  --hue-blue: var(--p-hue-blue-d);
+  --hue-purple: var(--p-hue-purple-d);
+  --hue-magenta: var(--p-hue-magenta-d);
+  --hue-gray: var(--p-hue-gray-d);
+  --hue-white: var(--p-hue-white-d);
+  --hue-black: var(--p-hue-black-d);
+  /* accent 实心按钮里的计数小片：反白底 + accent 字。底色是不透明的实色——
+     半透明底的对比度取决于它恰好压在什么底上，写成实色后才是可核算的。 */
+  --accent-chip-bg: var(--p-chip-d);
+  /* accent 实心按钮里那枚计数小片：深底上是「深色块 + 近黑字」，
+     字色用 --accent-fg（近黑）而不是 --accent（浅蓝）——浅蓝压在
+     这块中蓝底上只有 1.46:1，读不出来（浅色那套用 --accent 深蓝配淡底）。 */
+  --accent-chip-fg: var(--accent-fg);
+  /* 浮层遮罩：两主题同一层语义，只差不透明度 */
+  --scrim: rgba(0,0,0,0.62);
+  /* 选中态的两处投影色收成 token：含义（哪层投影）比数字清楚，
+     取值用 alpha 刻度（见文件上方 1b 段），不再依赖 color-mix()。 */
+  --accent-glow: var(--p-blue-d-a16);   /* 选中卡片的外发光 */
+  --shadow-on: var(--p-slate-0-a18);      /* 选中分段控件的落影 */
+  /* 半透明表面层按「这一层浮在什么上面」分成三个 token（92/88/82），
+     含义比数字清楚，改一次不用改三处。 */
+  --surface-sticky: var(--p-slate-9-a92);   /* 吸顶的工具栏 / 筛选条 */
+  --surface-float:  var(--p-slate-6-a88);   /* 浮在卡片上的小胶囊 */
+  --surface-chip:   var(--p-slate-6-a82);   /* 色块角上的小圆钮 */
+  /* 文本选区：浏览器默认高亮是系统蓝，在深色主题下是一块突兀的亮蓝，
+     也和品牌色无关。改用品牌色的淡底 + accent 字，两主题都读得出来。 */
+  --selection-bg: var(--p-accent-bg-d);
+  --selection-fg: var(--accent);
+  /* 阴影是主题相关的一套：深底上用纯黑 + 更高透明度——
+     近黑低透明度压在近黑的页面底上等于没有影子（浅色那套在 :root 组件层里，
+     近黑影压在浅底上本就成立）。 */
+  --shadow: 0 1px 2px rgba(0,0,0,0.40);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.40);
+  --shadow-pop: 0 24px 64px rgba(0,0,0,0.60);
+}
+
+/* ===== 打印：强制浅色语义层 =====
+   深色主题下 --ink 是近白字（#E8EAED）、--muted 是浅灰，而纸是白的——
+   不重置的话页脚、说明文字、来源角标全是白字印白纸，等于没印。
+   这里把语义 token 指回浅色对应的刻度；放在 token 层是为了不打破「组件只引用
+   语义层」这条规矩。 */
+@media print {
+  /* 这段重置只针对深色主题：选择器 [data-theme="dark"] 与深色主题块同为 (0,1,0)，
+     但本块排在它后面——靠源码顺序取胜，压得住深色那套。
+     浅色主题不重置（含「压根没有 data-theme」）：浅色那套本来就是浅色，
+     再抄一份只是多一处走样的地方。 */
+  [data-theme="dark"] {
+    color-scheme: light;   /* 原生控件 / 滚动条也按浅色打印，别留深色 UA 配色 */
+    --bg: var(--p-gray-0); --bg-soft: var(--p-gray-3); --card: var(--p-gray-0);
+    --ink: var(--p-gray-9); --muted: var(--p-gray-7); --faint: var(--p-gray-6);
+    --line: var(--p-gray-4); --line2: var(--p-gray-5);
+    --accent: var(--p-blue-l); --accent-bg: var(--p-accent-bg-l);
+    --accent-line: var(--p-accent-line-l); --accent-fg: var(--p-gray-0);
+    --success: var(--p-green-l); --success-bg: var(--p-success-bg-l); --success-line: var(--p-success-line-l);
+    --warning: var(--p-amber-l);
+    --warning-bg: var(--p-warning-bg-l); --warning-line: var(--p-warning-line-l);
+    --danger: var(--p-red-l); --danger-bg: var(--p-danger-bg-l); --danger-line: var(--p-danger-line-l);
+    --disabled-fg: var(--p-gray-6);
+    --fav: var(--p-star-l);
+    --toast-bg: var(--p-gray-9); --toast-fg: var(--p-gray-0);
+    --accent-chip-bg: var(--p-chip-l); --accent-chip-fg: var(--accent);
+    /* 色系身份色回浅色档：深色那套的明度是照深底挑的，打到白纸上认不出；
+       色系圆点整排都该是浅底档的明度。 */
+    --hue-red: var(--p-hue-red-l); --hue-orange: var(--p-hue-orange-l);
+    --hue-yellow: var(--p-hue-yellow-l); --hue-green: var(--p-hue-green-l);
+    --hue-cyan: var(--p-hue-cyan-l); --hue-blue: var(--p-hue-blue-l);
+    --hue-purple: var(--p-hue-purple-l); --hue-magenta: var(--p-hue-magenta-l);
+    --hue-gray: var(--p-hue-gray-l); --hue-white: var(--p-hue-white-l);
+    --hue-black: var(--p-hue-black-l);
+    /* 半透明层也回浅色那一套（alpha 刻度不跟随 --bg/--card 求值）。 */
+    --accent-glow: var(--p-blue-l-a16);
+    --shadow-on: var(--p-gray-9-a18);
+    --surface-sticky: var(--p-gray-2-a92);
+    --surface-float:  var(--p-gray-0-a88);
+    --surface-chip:   var(--p-gray-0-a82);
+    --selection-bg: var(--p-accent-bg-l); --selection-fg: var(--accent);
+    --placeholder: var(--faint); --focus-ring: var(--accent); --control-accent: var(--accent);
+    --accent-hover: var(--p-blue-hover-l);
+    /* 色块外圈那圈发丝环：深色主题用的是浅色环，打到白纸上会看不见 */
+    --dot-ring: rgba(18,25,38,0.20);
+    /* 阴影也切回浅色档：深色主题的阴影是「纯黑压在近黑底上」的那一套，
+       打到白纸上虽然浏览器多半会丢掉 box-shadow，但留着一套错位的值
+       仍是隐患（--shadow-pop 还被浮层用着）。 */
+    --shadow: 0 1px 2px rgba(18,25,38,0.05), 0 1px 1px rgba(18,25,38,0.03);
+    --shadow-lg: 0 6px 24px rgba(18,25,38,0.10), 0 2px 6px rgba(18,25,38,0.06);
+    --shadow-pop: 0 24px 64px rgba(0,0,0,0.35);
+    --code-bg: var(--p-gray-1); --code-ink: var(--p-gray-8);
+    --code-cm: var(--p-code-cm-l); --code-st: var(--p-code-st-l); --code-kw: var(--accent);
+    --chart-bg: var(--card); --chart-grid: var(--line); --chart-axis: var(--code-ink);
+    --chart-ink: var(--muted); --chart-panel: var(--card);
+    --badge-guofeng: var(--p-badge-gf-l); --badge-guofeng-bg: var(--p-badge-gf-l-bg);
+    --badge-modern: var(--p-badge-md-l); --badge-modern-bg: var(--p-badge-md-l-bg);
+  }
+}
+
+/* ===== oklch 覆盖（老内核会丢弃下面这些整条声明，留在 hex 之后即可） ===== */
+@supports (color: oklch(50% 0.1 260)) {
+  :root {
+    --p-gray-0: oklch(1.000 0.000 250);
+    --p-gray-1: oklch(0.975 0.003 250);
+    --p-gray-2: oklch(0.968 0.004 250);
+    --p-gray-3: oklch(0.944 0.006 250);
+    --p-gray-4: oklch(0.918 0.008 250);
+    --p-gray-5: oklch(0.622 0.012 254);
+    --p-gray-6: oklch(0.525 0.024 258);
+    --p-gray-7: oklch(0.470 0.026 259);
+    --p-gray-8: oklch(0.310 0.024 258);
+    --p-gray-9: oklch(0.212 0.028 262);
+    --p-slate-0: oklch(0.936 0.005 255);
+    --p-slate-1: oklch(0.838 0.013 254);
+    --p-slate-2: oklch(0.713 0.020 251);
+    --p-slate-3: oklch(0.660 0.020 253);
+    --p-slate-4: oklch(0.527 0.020 257);
+    --p-slate-5: oklch(0.279 0.017 255);
+    --p-slate-6: oklch(0.232 0.016 256);
+    --p-slate-7: oklch(0.211 0.016 258);
+    --p-slate-8: oklch(0.198 0.015 260);
+    --p-slate-9: oklch(0.186 0.015 260);
+    --p-blue-l: oklch(0.487 0.113 259);
+    --p-blue-d: oklch(0.735 0.091 254);
+    --p-blue-hover-l: oklch(0.516 0.121 259);
+    --p-blue-hover-d: oklch(0.710 0.091 254);
+    --p-green-l: oklch(0.505 0.128 165);
+    --p-green-d: oklch(0.713 0.125 165);
+    --p-amber-l: oklch(0.487 0.101 75);
+    --p-amber-d: oklch(0.764 0.111 84);
+    --p-red-l: oklch(0.503 0.133 25);
+    --p-red-d: oklch(0.722 0.102 32);
+    --p-star-l: oklch(0.516 0.106 83);
+    --p-star-d: oklch(0.815 0.132 92);
+    --p-near-black: oklch(0.121 0.012 259);
+    --p-accent-bg-l: oklch(0.945 0.010 262);
+    --p-accent-bg-d: oklch(0.290 0.033 256);
+    --p-accent-line-l: oklch(0.843 0.047 258);
+    --p-accent-line-d: oklch(0.372 0.039 257);
+    --p-success-bg-l: oklch(0.951 0.025 165);
+    --p-success-bg-d: oklch(0.280 0.027 165);
+    --p-success-line-l: oklch(0.843 0.075 165);
+    --p-success-line-d: oklch(0.371 0.046 165);
+    --p-warning-bg-l: oklch(0.966 0.022 83);
+    --p-warning-bg-d: oklch(0.263 0.026 87);
+    --p-warning-line-l: oklch(0.843 0.086 88);
+    --p-warning-line-d: oklch(0.371 0.052 91);
+    --p-danger-bg-l: oklch(0.955 0.018 26);
+    --p-danger-bg-d: oklch(0.279 0.030 26);
+    --p-danger-line-l: oklch(0.842 0.059 25);
+    --p-danger-line-d: oklch(0.372 0.045 26);
+    --p-chip-l: oklch(0.941 0.011 257);
+    --p-chip-d: oklch(0.635 0.077 254);
+    --p-hue-red-l: oklch(0.603 0.206 29);
+    --p-hue-red-d: oklch(0.603 0.206 29);
+    --p-hue-orange-l: oklch(0.668 0.154 57);
+    --p-hue-orange-d: oklch(0.712 0.154 57);
+    --p-hue-yellow-l: oklch(0.657 0.134 89);
+    --p-hue-yellow-d: oklch(0.834 0.158 89);
+    --p-hue-green-l: oklch(0.618 0.163 146);
+    --p-hue-green-d: oklch(0.618 0.163 146);
+    --p-hue-cyan-l: oklch(0.625 0.103 206);
+    --p-hue-cyan-d: oklch(0.625 0.103 206);
+    --p-hue-blue-l: oklch(0.524 0.126 252);
+    --p-hue-blue-d: oklch(0.579 0.124 252);
+    --p-hue-purple-l: oklch(0.548 0.172 306);
+    --p-hue-purple-d: oklch(0.600 0.172 306);
+    --p-hue-magenta-l: oklch(0.616 0.189 355);
+    --p-hue-magenta-d: oklch(0.616 0.189 355);
+    --p-hue-gray-l: oklch(0.655 0.013 240);
+    --p-hue-gray-d: oklch(0.701 0.013 240);
+    --p-hue-white-l: oklch(1.000 0.000 0);
+    --p-hue-white-d: oklch(1.000 0.000 0);
+    --p-hue-black-l: oklch(0.276 0.006 258);
+    --p-hue-black-d: oklch(0.276 0.006 258);
+    --p-badge-gf-l: oklch(0.465 0.144 27);
+    --p-badge-gf-l-bg: oklch(0.945 0.016 27);
+    --p-badge-gf-d: oklch(0.719 0.109 31);
+    --p-badge-gf-d-bg: oklch(0.290 0.033 31);
+    --p-badge-md-l: oklch(0.512 0.089 91);
+    --p-badge-md-l-bg: oklch(0.945 0.023 93);
+    --p-badge-md-d: oklch(0.782 0.085 95);
+    --p-badge-md-d-bg: oklch(0.290 0.033 95);
+    --p-code-cm-l: oklch(0.532 0.024 141);
+    --p-code-st-l: oklch(0.534 0.102 54);
+    --p-code-cm-d: oklch(0.619 0.024 145);
+    --p-code-st-d: oklch(0.748 0.098 64);
+  }
+}
+
+/* ===== 更高对比度偏好（prefers-contrast: more） =====
+   语义层的取值本来就都过 AA，这一档管的是「装饰性弱对比」那部分：次要文字
+   （--faint）提到 --muted 级别，发丝描边（--line）提到控件描边（--line2）级别。 */
+@media (prefers-contrast: more) {
+  /* 注意：选择器必须同时盖住两套主题的语义层，否则某一主题的用户开「增加对比度」
+     毫无反应（--faint 升不到 --muted、--line 升不到 --line2）：两块都是 (0,1,0)，
+     本块靠源码顺序取胜，两个选择器必须都在，且不能挪到主题块前面。 */
+  :root,
+  [data-theme="dark"] {
+    --faint: var(--muted);
+    --line: var(--line2);
+  }
+}
+
+/* ===== 高对比度模式（Windows「高对比度」/ forced-colors） =====
+   本站的内容就是颜色：色块、渐变条、预览色点。强制颜色模式会替作者改写
+   background-color / color，默认行为下所有色块都被刷成同一块系统色，整站形同白页。 */
+/* 因此对这些元素显式声明 forced-color-adjust: none 把颜色留住，同时给一圈系统色
+   描边，保证色块在高对比背景上仍有边界。文字颜色由 JS 按色块明暗选，不受影响。 */
+@media (forced-colors: active) {
+  .pal .sw .c, .chip .box, .cmb .strip .s, .casedots i, .rchip i, .simitem i,
+  .psw i, .pn i, #pickCanvas, .simpop .sh i, .hsw,
+  /* 补两处：图片取色浮层里的「主色占比条」与「相近色板」色块——它们的颜色是内联
+     style（background 由 JS 按像素算出来写死），强制颜色模式会把每一段刷成同一块
+     系统色，占比条变成纯色长条、相近色板变成一排同色方块，价值全在颜色上。 */
+  #pickProp i, #pickPals .pp .sw i {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+  .pal .sw .c span { forced-color-adjust: none; }
+}
+/* ===== 降低透明度（prefers-reduced-transparency） =====
+   毛玻璃配半透明底色在降低透明度偏好下应当改成不透明，否则文字压在模糊的彩色
+   背景上仍然读不清。.topbar 的模糊写在 ::before 伪元素上，媒体查询打在
+   .topbar 身上管不到它——补上 .topbar::before，否则工具栏的毛玻璃不会被关掉。 */
+@media (prefers-reduced-transparency: reduce) {
+  /* 两个模态浮层的遮罩也在这条里：它们自带 blur(3px)，不关的话在「降低透明度」
+     偏好下仍然把后面的页面糊成一片，读屏用户读到的内容与看到的不一致。
+     模态浮层的遮罩本来就该是不透明的纯色。 */
+  .topbar, .topbar::before, .resbar, .curSide .case, .pal .ops, .casefigs .zoomfig,
+  .zoomwrap, .simwrap {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: var(--card);
+  }
+  .topbar { background-color: var(--bg); }
+  /* 遮罩要盖住整个视口，不能被改成卡片底色——那是浮层的**背后**，
+     遮罩本身应当是不透明的深色，和 --scrim 一档。 */
+  .zoomwrap, .simwrap { background-color: var(--scrim); }
+}

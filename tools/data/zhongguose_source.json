@@ -1,0 +1,2638 @@
+{
+ "source": "http://www.zhongguose.com/（中国传统色 · 故宫里的色彩）",
+ "note": "锁定快照：传统色 526 条的「名称 / 色值 / 拼音」三列原样留存。上游站点是 2008 年前后的 Flash 页面，今天已无法机器抓取（返回的是跳转脚本页），因此这一段没有像 CSS4 / xkcd / 色板那样可与官方表逐色比对的源——本快照的作用是**防误改**：任何改动必须显式同步本文件，并由 tools/build_data.py --check 比对出差异。快照日期 = 建档日期，不是上游抓取日期（转录时间已不可考）。",
+ "snapshot_date": "2026-12-16",
+ "count": 526,
+ "colors": [
+  {
+   "name": "丁香棕",
+   "hex": "#71361D",
+   "pinyin": "dingxiangzong"
+  },
+  {
+   "name": "丁香淡紫",
+   "hex": "#E9D7DF",
+   "pinyin": "dingxiangdanzi"
+  },
+  {
+   "name": "万寿菊黄",
+   "hex": "#FB8B05",
+   "pinyin": "wanshoujuhuang"
+  },
+  {
+   "name": "中灰",
+   "hex": "#A49C93",
+   "pinyin": "zhonghui"
+  },
+  {
+   "name": "中灰驼",
+   "hex": "#603D30",
+   "pinyin": "zhonghuituo"
+  },
+  {
+   "name": "中红灰",
+   "hex": "#8B614D",
+   "pinyin": "zhonghonghui"
+  },
+  {
+   "name": "丹紫红",
+   "hex": "#D2568C",
+   "pinyin": "danzihong"
+  },
+  {
+   "name": "丽春红",
+   "hex": "#EB261A",
+   "pinyin": "lichunhong"
+  },
+  {
+   "name": "乌梅紫",
+   "hex": "#1E131D",
+   "pinyin": "wumeizi"
+  },
+  {
+   "name": "乳白",
+   "hex": "#F9F4DC",
+   "pinyin": "rubai"
+  },
+  {
+   "name": "乳鸭黄",
+   "hex": "#FFC90C",
+   "pinyin": "ruyahuang"
+  },
+  {
+   "name": "云山蓝",
+   "hex": "#2F90B9",
+   "pinyin": "yunshanlan"
+  },
+  {
+   "name": "云峰白",
+   "hex": "#D8E3E7",
+   "pinyin": "yunfengbai"
+  },
+  {
+   "name": "云杉绿",
+   "hex": "#15231B",
+   "pinyin": "yunshanlv"
+  },
+  {
+   "name": "云水蓝",
+   "hex": "#BACCD9",
+   "pinyin": "yunshuilan"
+  },
+  {
+   "name": "井天蓝",
+   "hex": "#C3D7DF",
+   "pinyin": "jingtianlan"
+  },
+  {
+   "name": "亚丁绿",
+   "hex": "#428675",
+   "pinyin": "yadinglv"
+  },
+  {
+   "name": "介壳淡粉红",
+   "hex": "#F7CFBA",
+   "pinyin": "jiekedanfenhong"
+  },
+  {
+   "name": "余烬红",
+   "hex": "#CF7543",
+   "pinyin": "yujinhong"
+  },
+  {
+   "name": "佛手黄",
+   "hex": "#FED71A",
+   "pinyin": "foshouhuang"
+  },
+  {
+   "name": "兔眼红",
+   "hex": "#EC4E8A",
+   "pinyin": "tuyanhong"
+  },
+  {
+   "name": "冰山蓝",
+   "hex": "#A4ACA7",
+   "pinyin": "bingshanlan"
+  },
+  {
+   "name": "凋叶棕",
+   "hex": "#E7A23F",
+   "pinyin": "diaoyezong"
+  },
+  {
+   "name": "凤仙花红",
+   "hex": "#EA7293",
+   "pinyin": "fengxianhuahong"
+  },
+  {
+   "name": "凤信紫",
+   "hex": "#C8ADC4",
+   "pinyin": "fengxinzi"
+  },
+  {
+   "name": "初桃粉红",
+   "hex": "#F6DCCE",
+   "pinyin": "chutaofenhong"
+  },
+  {
+   "name": "初熟杏黄",
+   "hex": "#F8BC31",
+   "pinyin": "chushuxinghuang"
+  },
+  {
+   "name": "初荷红",
+   "hex": "#E16C96",
+   "pinyin": "chuhehong"
+  },
+  {
+   "name": "剑锋紫",
+   "hex": "#3E3841",
+   "pinyin": "jianfengzi"
+  },
+  {
+   "name": "北瓜黄",
+   "hex": "#FC8C23",
+   "pinyin": "beiguahuang"
+  },
+  {
+   "name": "卵石紫",
+   "hex": "#30161C",
+   "pinyin": "luanshizi"
+  },
+  {
+   "name": "古铜紫",
+   "hex": "#440E25",
+   "pinyin": "gutongzi"
+  },
+  {
+   "name": "古铜绿",
+   "hex": "#533C1B",
+   "pinyin": "gutonglv"
+  },
+  {
+   "name": "古铜褐",
+   "hex": "#5C3719",
+   "pinyin": "gutonghe"
+  },
+  {
+   "name": "古鼎灰",
+   "hex": "#36292F",
+   "pinyin": "gudinghui"
+  },
+  {
+   "name": "可可棕",
+   "hex": "#652B1C",
+   "pinyin": "kekezong"
+  },
+  {
+   "name": "合欢红",
+   "hex": "#F0A1A8",
+   "pinyin": "hehuanhong"
+  },
+  {
+   "name": "吊钟花红",
+   "hex": "#CE5E8A",
+   "pinyin": "diaozhonghuahong"
+  },
+  {
+   "name": "向日葵黄",
+   "hex": "#FECC11",
+   "pinyin": "xiangrikuihuang"
+  },
+  {
+   "name": "咖啡",
+   "hex": "#753117",
+   "pinyin": "kafei"
+  },
+  {
+   "name": "品红",
+   "hex": "#EF3473",
+   "pinyin": "pinhong"
+  },
+  {
+   "name": "品蓝",
+   "hex": "#2B73AF",
+   "pinyin": "pinlan"
+  },
+  {
+   "name": "唐菖蒲红",
+   "hex": "#DE1C31",
+   "pinyin": "tangchangpuhong"
+  },
+  {
+   "name": "喜蛋红",
+   "hex": "#EC2C64",
+   "pinyin": "xidanhong"
+  },
+  {
+   "name": "嘉陵水绿",
+   "hex": "#ADD5A2",
+   "pinyin": "jialingshuilv"
+  },
+  {
+   "name": "土黄",
+   "hex": "#D6A01D",
+   "pinyin": "tuhuang"
+  },
+  {
+   "name": "垩灰",
+   "hex": "#737C7B",
+   "pinyin": "ehui"
+  },
+  {
+   "name": "墨紫",
+   "hex": "#310F1B",
+   "pinyin": "mozi"
+  },
+  {
+   "name": "夏云灰",
+   "hex": "#617172",
+   "pinyin": "xiayunhui"
+  },
+  {
+   "name": "夕阳红",
+   "hex": "#DE2A18",
+   "pinyin": "xiyanghong"
+  },
+  {
+   "name": "夜灰",
+   "hex": "#847C74",
+   "pinyin": "yehui"
+  },
+  {
+   "name": "大理石灰",
+   "hex": "#C4CBCF",
+   "pinyin": "dalishihui"
+  },
+  {
+   "name": "大红",
+   "hex": "#F04B22",
+   "pinyin": "dahong"
+  },
+  {
+   "name": "大豆黄",
+   "hex": "#FBCD31",
+   "pinyin": "dadouhuang"
+  },
+  {
+   "name": "天蓝",
+   "hex": "#1677B3",
+   "pinyin": "tianlan"
+  },
+  {
+   "name": "夹竹桃红",
+   "hex": "#EB507E",
+   "pinyin": "jiazhutaohong"
+  },
+  {
+   "name": "姚黄",
+   "hex": "#D0DEAA",
+   "pinyin": "yaohuang"
+  },
+  {
+   "name": "姜红",
+   "hex": "#EEB8C3",
+   "pinyin": "jianghong"
+  },
+  {
+   "name": "姜黄",
+   "hex": "#E2C027",
+   "pinyin": "jianghuang"
+  },
+  {
+   "name": "嫩灰",
+   "hex": "#74787A",
+   "pinyin": "nenhui"
+  },
+  {
+   "name": "嫩菊绿",
+   "hex": "#F0F5E5",
+   "pinyin": "nenjulv"
+  },
+  {
+   "name": "嫩菱红",
+   "hex": "#DE3F7C",
+   "pinyin": "nenlinghong"
+  },
+  {
+   "name": "孔雀绿",
+   "hex": "#229453",
+   "pinyin": "kongquelv"
+  },
+  {
+   "name": "孔雀蓝",
+   "hex": "#0EB0C9",
+   "pinyin": "kongquelan"
+  },
+  {
+   "name": "安安蓝",
+   "hex": "#3170A7",
+   "pinyin": "ananlan"
+  },
+  {
+   "name": "宝石绿",
+   "hex": "#41AE3C",
+   "pinyin": "baoshilv"
+  },
+  {
+   "name": "宝石蓝",
+   "hex": "#2486B9",
+   "pinyin": "baoshilan"
+  },
+  {
+   "name": "宫殿绿",
+   "hex": "#20894D",
+   "pinyin": "gongdianlv"
+  },
+  {
+   "name": "尖晶玉红",
+   "hex": "#CC163A",
+   "pinyin": "jianjingyuhong"
+  },
+  {
+   "name": "尘灰",
+   "hex": "#B6A476",
+   "pinyin": "chenhui"
+  },
+  {
+   "name": "尼罗蓝",
+   "hex": "#2474B5",
+   "pinyin": "niluolan"
+  },
+  {
+   "name": "山梗紫",
+   "hex": "#61649F",
+   "pinyin": "shangengzi"
+  },
+  {
+   "name": "山茶红",
+   "hex": "#ED556A",
+   "pinyin": "shanchahong"
+  },
+  {
+   "name": "山鸡褐",
+   "hex": "#986524",
+   "pinyin": "shanjihe"
+  },
+  {
+   "name": "山鸡黄",
+   "hex": "#B78B26",
+   "pinyin": "shanjihuang"
+  },
+  {
+   "name": "山黎豆红",
+   "hex": "#C27C88",
+   "pinyin": "shanlidouhong"
+  },
+  {
+   "name": "岩石棕",
+   "hex": "#964D22",
+   "pinyin": "yanshizong"
+  },
+  {
+   "name": "战舰灰",
+   "hex": "#495C69",
+   "pinyin": "zhanjianhui"
+  },
+  {
+   "name": "扁豆紫",
+   "hex": "#A35C8F",
+   "pinyin": "biandouzi"
+  },
+  {
+   "name": "扁豆花红",
+   "hex": "#EF498B",
+   "pinyin": "biandouhuahong"
+  },
+  {
+   "name": "报春红",
+   "hex": "#EC8AA4",
+   "pinyin": "baochunhong"
+  },
+  {
+   "name": "搪磁蓝",
+   "hex": "#11659A",
+   "pinyin": "tangcilan"
+  },
+  {
+   "name": "斑鸠灰",
+   "hex": "#482936",
+   "pinyin": "banjiuhui"
+  },
+  {
+   "name": "新禾绿",
+   "hex": "#D2B116",
+   "pinyin": "xinhelv"
+  },
+  {
+   "name": "无花果红",
+   "hex": "#EFAFAD",
+   "pinyin": "wuhuaguohong"
+  },
+  {
+   "name": "明灰",
+   "hex": "#8A988E",
+   "pinyin": "minghui"
+  },
+  {
+   "name": "明绿",
+   "hex": "#9ECCAB",
+   "pinyin": "minglv"
+  },
+  {
+   "name": "星灰",
+   "hex": "#B2BBBE",
+   "pinyin": "xinghui"
+  },
+  {
+   "name": "星蓝",
+   "hex": "#93B5CF",
+   "pinyin": "xinglan"
+  },
+  {
+   "name": "春梅红",
+   "hex": "#F1939C",
+   "pinyin": "chunmeihong"
+  },
+  {
+   "name": "晓灰",
+   "hex": "#D4C4B7",
+   "pinyin": "xiaohui"
+  },
+  {
+   "name": "晚波蓝",
+   "hex": "#648E93",
+   "pinyin": "wanbolan"
+  },
+  {
+   "name": "晨曦红",
+   "hex": "#EA8958",
+   "pinyin": "chenxihong"
+  },
+  {
+   "name": "景泰蓝",
+   "hex": "#2775B6",
+   "pinyin": "jingtailan"
+  },
+  {
+   "name": "晴山蓝",
+   "hex": "#8FB2C9",
+   "pinyin": "qingshanlan"
+  },
+  {
+   "name": "晶石紫",
+   "hex": "#1F2040",
+   "pinyin": "jingshizi"
+  },
+  {
+   "name": "晶红",
+   "hex": "#EEA6B7",
+   "pinyin": "jinghong"
+  },
+  {
+   "name": "暗海水绿",
+   "hex": "#584717",
+   "pinyin": "anhaishuilv"
+  },
+  {
+   "name": "暗玉紫",
+   "hex": "#5C2223",
+   "pinyin": "anyuzi"
+  },
+  {
+   "name": "暗紫苑红",
+   "hex": "#82202B",
+   "pinyin": "anziyuanhong"
+  },
+  {
+   "name": "暗蓝",
+   "hex": "#101F30",
+   "pinyin": "anlan"
+  },
+  {
+   "name": "暗蓝紫",
+   "hex": "#131124",
+   "pinyin": "anlanzi"
+  },
+  {
+   "name": "暗驼棕",
+   "hex": "#592620",
+   "pinyin": "antuozong"
+  },
+  {
+   "name": "暗龙胆紫",
+   "hex": "#22202E",
+   "pinyin": "anlongdanzi"
+  },
+  {
+   "name": "暮云灰",
+   "hex": "#4F383E",
+   "pinyin": "muyunhui"
+  },
+  {
+   "name": "曲红",
+   "hex": "#F05A46",
+   "pinyin": "quhong"
+  },
+  {
+   "name": "月季红",
+   "hex": "#CE5777",
+   "pinyin": "yuejihong"
+  },
+  {
+   "name": "月影白",
+   "hex": "#C0C4C3",
+   "pinyin": "yueyingbai"
+  },
+  {
+   "name": "月灰",
+   "hex": "#B7AE8F",
+   "pinyin": "yuehui"
+  },
+  {
+   "name": "月白",
+   "hex": "#EEF7F2",
+   "pinyin": "yuebai"
+  },
+  {
+   "name": "木瓜黄",
+   "hex": "#F9C116",
+   "pinyin": "muguahuang"
+  },
+  {
+   "name": "朱红",
+   "hex": "#ED5126",
+   "pinyin": "zhuhong"
+  },
+  {
+   "name": "李紫",
+   "hex": "#2B1216",
+   "pinyin": "lizi"
+  },
+  {
+   "name": "杏仁黄",
+   "hex": "#F7E8AA",
+   "pinyin": "xingrenhuang"
+  },
+  {
+   "name": "杏黄",
+   "hex": "#F28E16",
+   "pinyin": "xinghuang"
+  },
+  {
+   "name": "松叶牡丹红",
+   "hex": "#EB3C70",
+   "pinyin": "songyemudanhong"
+  },
+  {
+   "name": "松霜绿",
+   "hex": "#83A78D",
+   "pinyin": "songshuanglv"
+  },
+  {
+   "name": "松鼠灰",
+   "hex": "#4F4032",
+   "pinyin": "songshuhui"
+  },
+  {
+   "name": "极光红",
+   "hex": "#F33B1F",
+   "pinyin": "jiguanghong"
+  },
+  {
+   "name": "枇杷黄",
+   "hex": "#FCA106",
+   "pinyin": "pipahuang"
+  },
+  {
+   "name": "枣红",
+   "hex": "#7C1823",
+   "pinyin": "zaohong"
+  },
+  {
+   "name": "枫叶红",
+   "hex": "#C21F30",
+   "pinyin": "fengyehong"
+  },
+  {
+   "name": "枯绿",
+   "hex": "#B78D12",
+   "pinyin": "kulv"
+  },
+  {
+   "name": "枸枢红",
+   "hex": "#ED3333",
+   "pinyin": "goushuhong"
+  },
+  {
+   "name": "柏林蓝",
+   "hex": "#126BAE",
+   "pinyin": "bolinlan"
+  },
+  {
+   "name": "柚黄",
+   "hex": "#F1CA17",
+   "pinyin": "youhuang"
+  },
+  {
+   "name": "柞叶棕",
+   "hex": "#692A1B",
+   "pinyin": "zhayezong"
+  },
+  {
+   "name": "柠檬黄",
+   "hex": "#FCD337",
+   "pinyin": "ningmenghuang"
+  },
+  {
+   "name": "柿红",
+   "hex": "#F2481B",
+   "pinyin": "shihong"
+  },
+  {
+   "name": "栀子黄",
+   "hex": "#EBB10D",
+   "pinyin": "zhizihuang"
+  },
+  {
+   "name": "栗棕",
+   "hex": "#5C1E19",
+   "pinyin": "lizong"
+  },
+  {
+   "name": "栗紫",
+   "hex": "#5A191B",
+   "pinyin": "lizi"
+  },
+  {
+   "name": "桂皮淡棕",
+   "hex": "#C09351",
+   "pinyin": "guipidanzong"
+  },
+  {
+   "name": "桂红",
+   "hex": "#F25A47",
+   "pinyin": "guihong"
+  },
+  {
+   "name": "桃红",
+   "hex": "#F0ADA0",
+   "pinyin": "taohong"
+  },
+  {
+   "name": "桔梗紫",
+   "hex": "#813C85",
+   "pinyin": "jiegengzi"
+  },
+  {
+   "name": "梧枝绿",
+   "hex": "#69A794",
+   "pinyin": "wuzhilv"
+  },
+  {
+   "name": "棕榈绿",
+   "hex": "#5B4913",
+   "pinyin": "zonglvlv"
+  },
+  {
+   "name": "椰壳棕",
+   "hex": "#883A1E",
+   "pinyin": "yekezong"
+  },
+  {
+   "name": "榲桲红",
+   "hex": "#ED2F6A",
+   "pinyin": "wenpohong"
+  },
+  {
+   "name": "榴子红",
+   "hex": "#F1908C",
+   "pinyin": "liuzihong"
+  },
+  {
+   "name": "榴花红",
+   "hex": "#F34718",
+   "pinyin": "liuhuahong"
+  },
+  {
+   "name": "榴萼黄",
+   "hex": "#F9A633",
+   "pinyin": "liuehuang"
+  },
+  {
+   "name": "槐花黄绿",
+   "hex": "#D2D97A",
+   "pinyin": "huaihuahuanglv"
+  },
+  {
+   "name": "槟榔综",
+   "hex": "#C1651A",
+   "pinyin": "binglangzong"
+  },
+  {
+   "name": "槲寄生绿",
+   "hex": "#2B312C",
+   "pinyin": "hujishenglv"
+  },
+  {
+   "name": "槿紫",
+   "hex": "#806D9E",
+   "pinyin": "jinzi"
+  },
+  {
+   "name": "樫鸟蓝",
+   "hex": "#1491A8",
+   "pinyin": "jianniaolan"
+  },
+  {
+   "name": "樱桃红",
+   "hex": "#ED3321",
+   "pinyin": "yingtaohong"
+  },
+  {
+   "name": "樱草紫",
+   "hex": "#C06F98",
+   "pinyin": "yingcaozi"
+  },
+  {
+   "name": "橄榄灰",
+   "hex": "#503E2A",
+   "pinyin": "ganlanhui"
+  },
+  {
+   "name": "橄榄石绿",
+   "hex": "#B2CF87",
+   "pinyin": "ganlanshilv"
+  },
+  {
+   "name": "橄榄绿",
+   "hex": "#5E5314",
+   "pinyin": "ganlanlv"
+  },
+  {
+   "name": "橄榄黄绿",
+   "hex": "#BEC936",
+   "pinyin": "ganlanhuanglv"
+  },
+  {
+   "name": "橘橙",
+   "hex": "#F97D1C",
+   "pinyin": "jucheng"
+  },
+  {
+   "name": "橙皮黄",
+   "hex": "#FCA104",
+   "pinyin": "chengpihuang"
+  },
+  {
+   "name": "橡树棕",
+   "hex": "#773D31",
+   "pinyin": "xiangshuzong"
+  },
+  {
+   "name": "檀紫",
+   "hex": "#381924",
+   "pinyin": "tanzi"
+  },
+  {
+   "name": "殷红",
+   "hex": "#82111F",
+   "pinyin": "yanhong"
+  },
+  {
+   "name": "毛绿",
+   "hex": "#66C18C",
+   "pinyin": "maolv"
+  },
+  {
+   "name": "水牛灰",
+   "hex": "#2F2F35",
+   "pinyin": "shuiniuhui"
+  },
+  {
+   "name": "水红",
+   "hex": "#F1C4CD",
+   "pinyin": "shuihong"
+  },
+  {
+   "name": "水绿",
+   "hex": "#8CC269",
+   "pinyin": "shuilv"
+  },
+  {
+   "name": "汉白玉",
+   "hex": "#F8F4ED",
+   "pinyin": "hanbaiyu"
+  },
+  {
+   "name": "沙石黄",
+   "hex": "#E5B751",
+   "pinyin": "shashihuang"
+  },
+  {
+   "name": "沙鱼灰",
+   "hex": "#35333C",
+   "pinyin": "shayuhui"
+  },
+  {
+   "name": "河豚灰",
+   "hex": "#393733",
+   "pinyin": "hetunhui"
+  },
+  {
+   "name": "油绿",
+   "hex": "#253D24",
+   "pinyin": "youlv"
+  },
+  {
+   "name": "油菜花黄",
+   "hex": "#FBDA41",
+   "pinyin": "youcaihuahuang"
+  },
+  {
+   "name": "法螺红",
+   "hex": "#EE8055",
+   "pinyin": "faluohong"
+  },
+  {
+   "name": "洋水仙红",
+   "hex": "#F4C7BA",
+   "pinyin": "yangshuixianhong"
+  },
+  {
+   "name": "洋葱紫",
+   "hex": "#A8456B",
+   "pinyin": "yangcongzi"
+  },
+  {
+   "name": "浅灰",
+   "hex": "#DAD4CB",
+   "pinyin": "qianhui"
+  },
+  {
+   "name": "浅烙黄",
+   "hex": "#F9BD10",
+   "pinyin": "qianlaohuang"
+  },
+  {
+   "name": "浅驼色",
+   "hex": "#E2C17C",
+   "pinyin": "qiantuose"
+  },
+  {
+   "name": "浪花绿",
+   "hex": "#92B3A5",
+   "pinyin": "langhualv"
+  },
+  {
+   "name": "海军蓝",
+   "hex": "#346C9C",
+   "pinyin": "haijunlan"
+  },
+  {
+   "name": "海参灰",
+   "hex": "#FFFEFA",
+   "pinyin": "haishenhui"
+  },
+  {
+   "name": "海天蓝",
+   "hex": "#C6E6E8",
+   "pinyin": "haitianlan"
+  },
+  {
+   "name": "海报灰",
+   "hex": "#483332",
+   "pinyin": "haibaohui"
+  },
+  {
+   "name": "海棠红",
+   "hex": "#F03752",
+   "pinyin": "haitanghong"
+  },
+  {
+   "name": "海沫绿",
+   "hex": "#E2E7BF",
+   "pinyin": "haimolv"
+  },
+  {
+   "name": "海涛蓝",
+   "hex": "#15559A",
+   "pinyin": "haitaolan"
+  },
+  {
+   "name": "海王绿",
+   "hex": "#248067",
+   "pinyin": "haiwanglv"
+  },
+  {
+   "name": "海螺橙",
+   "hex": "#F0945D",
+   "pinyin": "hailuocheng"
+  },
+  {
+   "name": "海象紫",
+   "hex": "#4B1E2F",
+   "pinyin": "haixiangzi"
+  },
+  {
+   "name": "海青",
+   "hex": "#22A2C3",
+   "pinyin": "haiqing"
+  },
+  {
+   "name": "海鸥灰",
+   "hex": "#9A8878",
+   "pinyin": "haiouhui"
+  },
+  {
+   "name": "润红",
+   "hex": "#F7CDBC",
+   "pinyin": "runhong"
+  },
+  {
+   "name": "涧石蓝",
+   "hex": "#66A9C9",
+   "pinyin": "jianshilan"
+  },
+  {
+   "name": "淡可可棕",
+   "hex": "#B7511D",
+   "pinyin": "dankekezong"
+  },
+  {
+   "name": "淡咖啡",
+   "hex": "#945833",
+   "pinyin": "dankafei"
+  },
+  {
+   "name": "淡土黄",
+   "hex": "#8C4B31",
+   "pinyin": "dantuhuang"
+  },
+  {
+   "name": "淡密黄",
+   "hex": "#F9D367",
+   "pinyin": "danmihuang"
+  },
+  {
+   "name": "淡曙红",
+   "hex": "#EE2746",
+   "pinyin": "danshuhong"
+  },
+  {
+   "name": "淡松烟",
+   "hex": "#4D4030",
+   "pinyin": "dansongyan"
+  },
+  {
+   "name": "淡栗棕",
+   "hex": "#673424",
+   "pinyin": "danlizong"
+  },
+  {
+   "name": "淡桃红",
+   "hex": "#F6CEC1",
+   "pinyin": "dantaohong"
+  },
+  {
+   "name": "淡橘橙",
+   "hex": "#FBA414",
+   "pinyin": "danjucheng"
+  },
+  {
+   "name": "淡灰绿",
+   "hex": "#AD9E5F",
+   "pinyin": "danhuilv"
+  },
+  {
+   "name": "淡牵牛紫",
+   "hex": "#D1C2D3",
+   "pinyin": "danqianniuzi"
+  },
+  {
+   "name": "淡玫瑰灰",
+   "hex": "#B89485",
+   "pinyin": "danmeiguihui"
+  },
+  {
+   "name": "淡米粉",
+   "hex": "#FBEEE2",
+   "pinyin": "danmifen"
+  },
+  {
+   "name": "淡绛红",
+   "hex": "#EC7696",
+   "pinyin": "danjianghong"
+  },
+  {
+   "name": "淡绯",
+   "hex": "#F2CAC9",
+   "pinyin": "danfei"
+  },
+  {
+   "name": "淡绿",
+   "hex": "#61AC85",
+   "pinyin": "danlv"
+  },
+  {
+   "name": "淡绿灰",
+   "hex": "#70887D",
+   "pinyin": "danlvhui"
+  },
+  {
+   "name": "淡罂粟红",
+   "hex": "#EEA08C",
+   "pinyin": "danyingsuhong"
+  },
+  {
+   "name": "淡翠绿",
+   "hex": "#C6DFC8",
+   "pinyin": "dancuilv"
+  },
+  {
+   "name": "淡肉色",
+   "hex": "#F8E0B0",
+   "pinyin": "danrouse"
+  },
+  {
+   "name": "淡茜红",
+   "hex": "#E77C8E",
+   "pinyin": "danqianhong"
+  },
+  {
+   "name": "淡茧黄",
+   "hex": "#F9D770",
+   "pinyin": "danjianhuang"
+  },
+  {
+   "name": "淡菽红",
+   "hex": "#ED4845",
+   "pinyin": "danshuhong"
+  },
+  {
+   "name": "淡蓝灰",
+   "hex": "#5E7987",
+   "pinyin": "danlanhui"
+  },
+  {
+   "name": "淡蓝紫",
+   "hex": "#A7A8BD",
+   "pinyin": "danlanzi"
+  },
+  {
+   "name": "淡蕊香红",
+   "hex": "#EE4866",
+   "pinyin": "danruixianghong"
+  },
+  {
+   "name": "淡藏花红",
+   "hex": "#F6AD8F",
+   "pinyin": "dancanghuahong"
+  },
+  {
+   "name": "淡藤萝紫",
+   "hex": "#F2E7E5",
+   "pinyin": "dantengluozi"
+  },
+  {
+   "name": "淡豆沙",
+   "hex": "#873D24",
+   "pinyin": "dandousha"
+  },
+  {
+   "name": "淡赭",
+   "hex": "#BE7E4A",
+   "pinyin": "danzhe"
+  },
+  {
+   "name": "淡铁灰",
+   "hex": "#5B423A",
+   "pinyin": "dantiehui"
+  },
+  {
+   "name": "淡银灰",
+   "hex": "#C1B2A3",
+   "pinyin": "danyinhui"
+  },
+  {
+   "name": "淡青紫",
+   "hex": "#E0C8D1",
+   "pinyin": "danqingzi"
+  },
+  {
+   "name": "深海绿",
+   "hex": "#1A3B32",
+   "pinyin": "shenhailv"
+  },
+  {
+   "name": "深灰",
+   "hex": "#81776E",
+   "pinyin": "shenhui"
+  },
+  {
+   "name": "深灰蓝",
+   "hex": "#132C33",
+   "pinyin": "shenhuilan"
+  },
+  {
+   "name": "深牵牛紫",
+   "hex": "#1C0D1A",
+   "pinyin": "shenqianniuzi"
+  },
+  {
+   "name": "清水蓝",
+   "hex": "#93D5DC",
+   "pinyin": "qingshuilan"
+  },
+  {
+   "name": "湖水蓝",
+   "hex": "#B0D5DF",
+   "pinyin": "hushuilan"
+  },
+  {
+   "name": "满天星紫",
+   "hex": "#2E317C",
+   "pinyin": "mantianxingzi"
+  },
+  {
+   "name": "满江红",
+   "hex": "#A7535A",
+   "pinyin": "manjianghong"
+  },
+  {
+   "name": "潭水绿",
+   "hex": "#645822",
+   "pinyin": "tanshuilv"
+  },
+  {
+   "name": "潮蓝",
+   "hex": "#2983BB",
+   "pinyin": "chaolan"
+  },
+  {
+   "name": "瀑布蓝",
+   "hex": "#51C4D3",
+   "pinyin": "pubulan"
+  },
+  {
+   "name": "火山棕",
+   "hex": "#482522",
+   "pinyin": "huoshanzong"
+  },
+  {
+   "name": "火岩棕",
+   "hex": "#863020",
+   "pinyin": "huoyanzong"
+  },
+  {
+   "name": "火泥棕",
+   "hex": "#AA6A4C",
+   "pinyin": "huonizong"
+  },
+  {
+   "name": "火砖红",
+   "hex": "#CD6227",
+   "pinyin": "huozhuanhong"
+  },
+  {
+   "name": "火鹅紫",
+   "hex": "#33141E",
+   "pinyin": "huoezi"
+  },
+  {
+   "name": "灰绿",
+   "hex": "#8A6913",
+   "pinyin": "huilv"
+  },
+  {
+   "name": "灰蓝",
+   "hex": "#21373D",
+   "pinyin": "huilan"
+  },
+  {
+   "name": "炒米黄",
+   "hex": "#F4CE69",
+   "pinyin": "chaomihuang"
+  },
+  {
+   "name": "烟红",
+   "hex": "#894E54",
+   "pinyin": "yanhong"
+  },
+  {
+   "name": "焦茶绿",
+   "hex": "#553B18",
+   "pinyin": "jiaochalv"
+  },
+  {
+   "name": "燕羽灰",
+   "hex": "#685E48",
+   "pinyin": "yanyuhui"
+  },
+  {
+   "name": "燕颔红",
+   "hex": "#FC6315",
+   "pinyin": "yanhanhong"
+  },
+  {
+   "name": "燕颔蓝",
+   "hex": "#131824",
+   "pinyin": "yanhanlan"
+  },
+  {
+   "name": "牛角灰",
+   "hex": "#2D2E36",
+   "pinyin": "niujiaohui"
+  },
+  {
+   "name": "牡丹粉红",
+   "hex": "#EEA2A4",
+   "pinyin": "mudanfenhong"
+  },
+  {
+   "name": "牵牛紫",
+   "hex": "#681752",
+   "pinyin": "qianniuzi"
+  },
+  {
+   "name": "牵牛花蓝",
+   "hex": "#1177B0",
+   "pinyin": "qianniuhualan"
+  },
+  {
+   "name": "狼烟灰",
+   "hex": "#5D655F",
+   "pinyin": "langyanhui"
+  },
+  {
+   "name": "猪肝紫",
+   "hex": "#541E24",
+   "pinyin": "zhuganzi"
+  },
+  {
+   "name": "猴毛灰",
+   "hex": "#97846C",
+   "pinyin": "houmaohui"
+  },
+  {
+   "name": "玉簪绿",
+   "hex": "#A4CAB6",
+   "pinyin": "yuzanlv"
+  },
+  {
+   "name": "玉粉红",
+   "hex": "#E8B49A",
+   "pinyin": "yufenhong"
+  },
+  {
+   "name": "玉红",
+   "hex": "#C04851",
+   "pinyin": "yuhong"
+  },
+  {
+   "name": "玉鈫蓝",
+   "hex": "#126E82",
+   "pinyin": "yuqinlan"
+  },
+  {
+   "name": "玉髓绿",
+   "hex": "#41B349",
+   "pinyin": "yusuilv"
+  },
+  {
+   "name": "玛瑙灰",
+   "hex": "#CFCCC9",
+   "pinyin": "manaohui"
+  },
+  {
+   "name": "玫瑰灰",
+   "hex": "#4B2E2B",
+   "pinyin": "meiguihui"
+  },
+  {
+   "name": "玫瑰粉",
+   "hex": "#F8B37F",
+   "pinyin": "meiguifen"
+  },
+  {
+   "name": "玫瑰紫",
+   "hex": "#BA2F7B",
+   "pinyin": "meiguizi"
+  },
+  {
+   "name": "玫瑰红",
+   "hex": "#D2357D",
+   "pinyin": "meiguihong"
+  },
+  {
+   "name": "玳瑁黄",
+   "hex": "#DAA45A",
+   "pinyin": "daimaohuang"
+  },
+  {
+   "name": "珊瑚红",
+   "hex": "#F04A3A",
+   "pinyin": "shanhuhong"
+  },
+  {
+   "name": "珍珠灰",
+   "hex": "#E4DFD7",
+   "pinyin": "zhenzhuhui"
+  },
+  {
+   "name": "珠母灰",
+   "hex": "#64483D",
+   "pinyin": "zhumuhui"
+  },
+  {
+   "name": "琥珀黄",
+   "hex": "#FEBA07",
+   "pinyin": "hupohuang"
+  },
+  {
+   "name": "瓜瓤粉",
+   "hex": "#F9CB8B",
+   "pinyin": "guarangfen"
+  },
+  {
+   "name": "瓜瓤红",
+   "hex": "#F68C60",
+   "pinyin": "guaranghong"
+  },
+  {
+   "name": "瓦松绿",
+   "hex": "#6E8B74",
+   "pinyin": "wasonglv"
+  },
+  {
+   "name": "瓦灰",
+   "hex": "#867E76",
+   "pinyin": "wahui"
+  },
+  {
+   "name": "瓦罐灰",
+   "hex": "#47484C",
+   "pinyin": "waguanhui"
+  },
+  {
+   "name": "甘草黄",
+   "hex": "#F3BF4C",
+   "pinyin": "gancaohuang"
+  },
+  {
+   "name": "甘蔗紫",
+   "hex": "#621624",
+   "pinyin": "ganzhezi"
+  },
+  {
+   "name": "田园绿",
+   "hex": "#68B88E",
+   "pinyin": "tianyuanlv"
+  },
+  {
+   "name": "田螺绿",
+   "hex": "#5E665B",
+   "pinyin": "tianluolv"
+  },
+  {
+   "name": "电气石红",
+   "hex": "#C35691",
+   "pinyin": "dianqishihong"
+  },
+  {
+   "name": "甸子蓝",
+   "hex": "#10AEC2",
+   "pinyin": "dianzilan"
+  },
+  {
+   "name": "白屈菜绿",
+   "hex": "#485B4D",
+   "pinyin": "baiqucailv"
+  },
+  {
+   "name": "白芨红",
+   "hex": "#DE7897",
+   "pinyin": "baijihong"
+  },
+  {
+   "name": "百灵鸟灰",
+   "hex": "#B4A992",
+   "pinyin": "bailingniaohui"
+  },
+  {
+   "name": "睛蓝",
+   "hex": "#5698C3",
+   "pinyin": "jinglan"
+  },
+  {
+   "name": "石板灰",
+   "hex": "#624941",
+   "pinyin": "shibanhui"
+  },
+  {
+   "name": "石竹紫",
+   "hex": "#63071C",
+   "pinyin": "shizhuzi"
+  },
+  {
+   "name": "石竹红",
+   "hex": "#EE4863",
+   "pinyin": "shizhuhong"
+  },
+  {
+   "name": "石绿",
+   "hex": "#57C3C2",
+   "pinyin": "shilv"
+  },
+  {
+   "name": "石蕊红",
+   "hex": "#F0C9CF",
+   "pinyin": "shiruihong"
+  },
+  {
+   "name": "硫华黄",
+   "hex": "#F2CE2B",
+   "pinyin": "liuhuahuang"
+  },
+  {
+   "name": "碧螺春绿",
+   "hex": "#867018",
+   "pinyin": "biluochunlv"
+  },
+  {
+   "name": "碧青",
+   "hex": "#5CB3CC",
+   "pinyin": "biqing"
+  },
+  {
+   "name": "磨石紫",
+   "hex": "#382129",
+   "pinyin": "moshizi"
+  },
+  {
+   "name": "秋波蓝",
+   "hex": "#8ABCD1",
+   "pinyin": "qiubolan"
+  },
+  {
+   "name": "秋海棠红",
+   "hex": "#EC2B24",
+   "pinyin": "qiuhaitanghong"
+  },
+  {
+   "name": "秋葵黄",
+   "hex": "#EED045",
+   "pinyin": "qiukuihuang"
+  },
+  {
+   "name": "穹灰",
+   "hex": "#C4D7D6",
+   "pinyin": "qionghui"
+  },
+  {
+   "name": "竹篁绿",
+   "hex": "#B9DEC9",
+   "pinyin": "zhuhuanglv"
+  },
+  {
+   "name": "竹绿",
+   "hex": "#1BA784",
+   "pinyin": "zhulv"
+  },
+  {
+   "name": "筍皮棕",
+   "hex": "#732E12",
+   "pinyin": "sunpizong"
+  },
+  {
+   "name": "篾黄",
+   "hex": "#F7DE98",
+   "pinyin": "miehuang"
+  },
+  {
+   "name": "米色",
+   "hex": "#F9E9CD",
+   "pinyin": "mise"
+  },
+  {
+   "name": "粉团花红",
+   "hex": "#EC9BAD",
+   "pinyin": "fentuanhuahong"
+  },
+  {
+   "name": "粉白",
+   "hex": "#FBF2E3",
+   "pinyin": "fenbai"
+  },
+  {
+   "name": "粉红",
+   "hex": "#F2B9B2",
+   "pinyin": "fenhong"
+  },
+  {
+   "name": "粉绿",
+   "hex": "#83CBAC",
+   "pinyin": "fenlv"
+  },
+  {
+   "name": "粽叶绿",
+   "hex": "#876818",
+   "pinyin": "zongyelv"
+  },
+  {
+   "name": "素馨黄",
+   "hex": "#FCCB16",
+   "pinyin": "suxinhuang"
+  },
+  {
+   "name": "紫灰",
+   "hex": "#5D3F51",
+   "pinyin": "zihui"
+  },
+  {
+   "name": "紫荆红",
+   "hex": "#EE2C79",
+   "pinyin": "zijinghong"
+  },
+  {
+   "name": "红汞红",
+   "hex": "#F23E23",
+   "pinyin": "honggonghong"
+  },
+  {
+   "name": "绀紫",
+   "hex": "#461629",
+   "pinyin": "ganzi"
+  },
+  {
+   "name": "绀红",
+   "hex": "#A6522C",
+   "pinyin": "ganhong"
+  },
+  {
+   "name": "绿灰",
+   "hex": "#314A43",
+   "pinyin": "lvhui"
+  },
+  {
+   "name": "美人焦橙",
+   "hex": "#FA7E23",
+   "pinyin": "meirenjiaocheng"
+  },
+  {
+   "name": "美蝶绿",
+   "hex": "#12AA9C",
+   "pinyin": "meidielv"
+  },
+  {
+   "name": "群青",
+   "hex": "#1772B4",
+   "pinyin": "qunqing"
+  },
+  {
+   "name": "羽扇豆蓝",
+   "hex": "#619AC3",
+   "pinyin": "yushandoulan"
+  },
+  {
+   "name": "翠绿",
+   "hex": "#20A162",
+   "pinyin": "cuilv"
+  },
+  {
+   "name": "翠蓝",
+   "hex": "#1E9EB3",
+   "pinyin": "cuilan"
+  },
+  {
+   "name": "肉色",
+   "hex": "#F7C173",
+   "pinyin": "rouse"
+  },
+  {
+   "name": "胆矾蓝",
+   "hex": "#0F95B0",
+   "pinyin": "danfanlan"
+  },
+  {
+   "name": "胭脂红",
+   "hex": "#F03F24",
+   "pinyin": "yanzhihong"
+  },
+  {
+   "name": "舌红",
+   "hex": "#F19790",
+   "pinyin": "shehong"
+  },
+  {
+   "name": "艳红",
+   "hex": "#ED5A65",
+   "pinyin": "yanhong"
+  },
+  {
+   "name": "艾绿",
+   "hex": "#CAD3C3",
+   "pinyin": "ailv"
+  },
+  {
+   "name": "艾背绿",
+   "hex": "#DFECD5",
+   "pinyin": "aibeilv"
+  },
+  {
+   "name": "芍药耕红",
+   "hex": "#EBA0B3",
+   "pinyin": "shaoyaogenghong"
+  },
+  {
+   "name": "芒果棕",
+   "hex": "#954416",
+   "pinyin": "mangguozong"
+  },
+  {
+   "name": "芒果黄",
+   "hex": "#DDC871",
+   "pinyin": "mangguohuang"
+  },
+  {
+   "name": "芓紫",
+   "hex": "#894276",
+   "pinyin": "zizi"
+  },
+  {
+   "name": "芙蓉红",
+   "hex": "#F9723D",
+   "pinyin": "furonghong"
+  },
+  {
+   "name": "芝兰紫",
+   "hex": "#E9CCD3",
+   "pinyin": "zhilanzi"
+  },
+  {
+   "name": "芡食白",
+   "hex": "#E2E1E4",
+   "pinyin": "qianshibai"
+  },
+  {
+   "name": "芥花紫",
+   "hex": "#983680",
+   "pinyin": "jiehuazi"
+  },
+  {
+   "name": "芥黄",
+   "hex": "#D9A40E",
+   "pinyin": "jiehuang"
+  },
+  {
+   "name": "芦灰",
+   "hex": "#856D72",
+   "pinyin": "luhui"
+  },
+  {
+   "name": "芦穗灰",
+   "hex": "#BDAEAD",
+   "pinyin": "lusuihui"
+  },
+  {
+   "name": "芦苇绿",
+   "hex": "#B7D07A",
+   "pinyin": "luweilv"
+  },
+  {
+   "name": "花青",
+   "hex": "#2376B7",
+   "pinyin": "huaqing"
+  },
+  {
+   "name": "芽绿",
+   "hex": "#96C24E",
+   "pinyin": "yalv"
+  },
+  {
+   "name": "苋菜紫",
+   "hex": "#9B1E64",
+   "pinyin": "xiancaizi"
+  },
+  {
+   "name": "苋菜红",
+   "hex": "#A61B29",
+   "pinyin": "xiancaihong"
+  },
+  {
+   "name": "苍绿",
+   "hex": "#223E36",
+   "pinyin": "canglv"
+  },
+  {
+   "name": "苍蓝",
+   "hex": "#134857",
+   "pinyin": "canglan"
+  },
+  {
+   "name": "苍蝇灰",
+   "hex": "#36282B",
+   "pinyin": "cangyinghui"
+  },
+  {
+   "name": "苍黄",
+   "hex": "#806332",
+   "pinyin": "canghuang"
+  },
+  {
+   "name": "苔绿",
+   "hex": "#887322",
+   "pinyin": "tailv"
+  },
+  {
+   "name": "苷蓝绿",
+   "hex": "#1F2623",
+   "pinyin": "ganlanlv"
+  },
+  {
+   "name": "苹果红",
+   "hex": "#F15642",
+   "pinyin": "pingguohong"
+  },
+  {
+   "name": "苹果绿",
+   "hex": "#BACF65",
+   "pinyin": "pingguolv"
+  },
+  {
+   "name": "茄皮紫",
+   "hex": "#2D0C13",
+   "pinyin": "qiepizi"
+  },
+  {
+   "name": "茉莉黄",
+   "hex": "#F8DF72",
+   "pinyin": "molihuang"
+  },
+  {
+   "name": "茶花红",
+   "hex": "#EE3F4D",
+   "pinyin": "chahuahong"
+  },
+  {
+   "name": "茶褐",
+   "hex": "#5D3D21",
+   "pinyin": "chahe"
+  },
+  {
+   "name": "草原远绿",
+   "hex": "#9ABEAF",
+   "pinyin": "caoyuanyuanlv"
+  },
+  {
+   "name": "草灰绿",
+   "hex": "#8E804B",
+   "pinyin": "caohuilv"
+  },
+  {
+   "name": "草珠红",
+   "hex": "#F8EBE6",
+   "pinyin": "caozhuhong"
+  },
+  {
+   "name": "草茉莉红",
+   "hex": "#EF475D",
+   "pinyin": "caomolihong"
+  },
+  {
+   "name": "草莓红",
+   "hex": "#EF6F48",
+   "pinyin": "caomeihong"
+  },
+  {
+   "name": "草黄",
+   "hex": "#D2B42C",
+   "pinyin": "caohuang"
+  },
+  {
+   "name": "荔肉白",
+   "hex": "#F2E6CE",
+   "pinyin": "liroubai"
+  },
+  {
+   "name": "荷叶绿",
+   "hex": "#1A6840",
+   "pinyin": "heyelv"
+  },
+  {
+   "name": "荷花白",
+   "hex": "#FBECDE",
+   "pinyin": "hehuabai"
+  },
+  {
+   "name": "荸荠紫",
+   "hex": "#411C35",
+   "pinyin": "biqizi"
+  },
+  {
+   "name": "莓红",
+   "hex": "#C45A65",
+   "pinyin": "meihong"
+  },
+  {
+   "name": "莓酱红",
+   "hex": "#FA5D19",
+   "pinyin": "meijianghong"
+  },
+  {
+   "name": "莱阳梨黄",
+   "hex": "#815F25",
+   "pinyin": "laiyanglihuang"
+  },
+  {
+   "name": "莲子白",
+   "hex": "#E5D3AA",
+   "pinyin": "lianzibai"
+  },
+  {
+   "name": "莲瓣红",
+   "hex": "#EA517F",
+   "pinyin": "lianbanhong"
+  },
+  {
+   "name": "莽丛绿",
+   "hex": "#141E1B",
+   "pinyin": "mangconglv"
+  },
+  {
+   "name": "菊蕾白",
+   "hex": "#E9DDB6",
+   "pinyin": "juleibai"
+  },
+  {
+   "name": "菜头紫",
+   "hex": "#951C48",
+   "pinyin": "caitouzi"
+  },
+  {
+   "name": "菠根红",
+   "hex": "#D13C74",
+   "pinyin": "bogenhong"
+  },
+  {
+   "name": "菠萝红",
+   "hex": "#FC7930",
+   "pinyin": "boluohong"
+  },
+  {
+   "name": "菱锰红",
+   "hex": "#D276A3",
+   "pinyin": "lingmenghong"
+  },
+  {
+   "name": "萝兰紫",
+   "hex": "#C08EAF",
+   "pinyin": "luolanzi"
+  },
+  {
+   "name": "萝卜红",
+   "hex": "#F13C22",
+   "pinyin": "luobohong"
+  },
+  {
+   "name": "落英淡粉",
+   "hex": "#F9E8D0",
+   "pinyin": "luoyingdanfen"
+  },
+  {
+   "name": "落霞红",
+   "hex": "#CF4813",
+   "pinyin": "luoxiahong"
+  },
+  {
+   "name": "葛巾紫",
+   "hex": "#7E2065",
+   "pinyin": "gejinzi"
+  },
+  {
+   "name": "葡萄紫",
+   "hex": "#4C1F24",
+   "pinyin": "putaozi"
+  },
+  {
+   "name": "葡萄酒红",
+   "hex": "#62102E",
+   "pinyin": "putaojiuhong"
+  },
+  {
+   "name": "葡萄酱紫",
+   "hex": "#5A1216",
+   "pinyin": "putaojiangzi"
+  },
+  {
+   "name": "葱绿",
+   "hex": "#40A070",
+   "pinyin": "conglv"
+  },
+  {
+   "name": "葵扇黄",
+   "hex": "#F8D86A",
+   "pinyin": "kuishanhuang"
+  },
+  {
+   "name": "蒽油绿",
+   "hex": "#373834",
+   "pinyin": "enyoulv"
+  },
+  {
+   "name": "蒿黄",
+   "hex": "#DFC243",
+   "pinyin": "haohuang"
+  },
+  {
+   "name": "蓝绿",
+   "hex": "#12A182",
+   "pinyin": "lanlv"
+  },
+  {
+   "name": "蓟粉红",
+   "hex": "#E6D2D5",
+   "pinyin": "jifenhong"
+  },
+  {
+   "name": "蔚蓝",
+   "hex": "#29B7CB",
+   "pinyin": "weilan"
+  },
+  {
+   "name": "蔻梢绿",
+   "hex": "#5DBE8A",
+   "pinyin": "koushaolv"
+  },
+  {
+   "name": "蕈紫",
+   "hex": "#815C94",
+   "pinyin": "xunzi"
+  },
+  {
+   "name": "薄荷绿",
+   "hex": "#207F4C",
+   "pinyin": "bohelv"
+  },
+  {
+   "name": "藏花红",
+   "hex": "#EC2D7A",
+   "pinyin": "canghuahong"
+  },
+  {
+   "name": "藕荷",
+   "hex": "#EDC3AE",
+   "pinyin": "ouhe"
+  },
+  {
+   "name": "藤萝紫",
+   "hex": "#8076A3",
+   "pinyin": "tengluozi"
+  },
+  {
+   "name": "藤黄",
+   "hex": "#FFD111",
+   "pinyin": "tenghuang"
+  },
+  {
+   "name": "虎皮黄",
+   "hex": "#EAAD1A",
+   "pinyin": "hupihuang"
+  },
+  {
+   "name": "虹蓝",
+   "hex": "#2177B8",
+   "pinyin": "honglan"
+  },
+  {
+   "name": "虾壳青",
+   "hex": "#869D9D",
+   "pinyin": "xiakeqing"
+  },
+  {
+   "name": "蚌肉白",
+   "hex": "#F9F1DB",
+   "pinyin": "bangroubai"
+  },
+  {
+   "name": "蛋壳黄",
+   "hex": "#F8C387",
+   "pinyin": "dankehuang"
+  },
+  {
+   "name": "蛋白石绿",
+   "hex": "#579572",
+   "pinyin": "danbaishilv"
+  },
+  {
+   "name": "蛙绿",
+   "hex": "#45B787",
+   "pinyin": "walv"
+  },
+  {
+   "name": "蛛网灰",
+   "hex": "#B7A091",
+   "pinyin": "zhuwanghui"
+  },
+  {
+   "name": "蜜黄",
+   "hex": "#FBB957",
+   "pinyin": "mihuang"
+  },
+  {
+   "name": "蜴蜊绿",
+   "hex": "#835E1D",
+   "pinyin": "yililv"
+  },
+  {
+   "name": "蜻蜓红",
+   "hex": "#F1441D",
+   "pinyin": "qingtinghong"
+  },
+  {
+   "name": "蜻蜓蓝",
+   "hex": "#3B818C",
+   "pinyin": "qingtinglan"
+  },
+  {
+   "name": "蝶翅蓝",
+   "hex": "#4E7CA1",
+   "pinyin": "diechilan"
+  },
+  {
+   "name": "蝶黄",
+   "hex": "#E2D849",
+   "pinyin": "diehuang"
+  },
+  {
+   "name": "螺甸紫",
+   "hex": "#74759B",
+   "pinyin": "luodianzi"
+  },
+  {
+   "name": "蟹壳灰",
+   "hex": "#695E45",
+   "pinyin": "xiekehui"
+  },
+  {
+   "name": "蟹壳红",
+   "hex": "#F27635",
+   "pinyin": "xiekehong"
+  },
+  {
+   "name": "蟹壳绿",
+   "hex": "#513C20",
+   "pinyin": "xiekelv"
+  },
+  {
+   "name": "蟹蝥红",
+   "hex": "#B14B28",
+   "pinyin": "xiemaohong"
+  },
+  {
+   "name": "蟾绿",
+   "hex": "#3C9566",
+   "pinyin": "chanlv"
+  },
+  {
+   "name": "覆盆子红",
+   "hex": "#AC1F18",
+   "pinyin": "fupenzihong"
+  },
+  {
+   "name": "谷鞘红",
+   "hex": "#F17666",
+   "pinyin": "guqiaohong"
+  },
+  {
+   "name": "谷黄",
+   "hex": "#E8B004",
+   "pinyin": "guhuang"
+  },
+  {
+   "name": "豆汁黄",
+   "hex": "#F8E8C1",
+   "pinyin": "douzhihuang"
+  },
+  {
+   "name": "豆沙",
+   "hex": "#481E1C",
+   "pinyin": "dousha"
+  },
+  {
+   "name": "豆蔻紫",
+   "hex": "#AD6598",
+   "pinyin": "doukouzi"
+  },
+  {
+   "name": "豇豆红",
+   "hex": "#ED9DB2",
+   "pinyin": "jiangdouhong"
+  },
+  {
+   "name": "象牙白",
+   "hex": "#FFFEF8",
+   "pinyin": "xiangyabai"
+  },
+  {
+   "name": "象牙黄",
+   "hex": "#F0D695",
+   "pinyin": "xiangyahuang"
+  },
+  {
+   "name": "貂紫",
+   "hex": "#5D3131",
+   "pinyin": "diaozi"
+  },
+  {
+   "name": "赭石",
+   "hex": "#862617",
+   "pinyin": "zheshi"
+  },
+  {
+   "name": "软木黄",
+   "hex": "#DE9E44",
+   "pinyin": "ruanmuhuang"
+  },
+  {
+   "name": "远天蓝",
+   "hex": "#D0DFE6",
+   "pinyin": "yuantianlan"
+  },
+  {
+   "name": "远山紫",
+   "hex": "#CCCCD6",
+   "pinyin": "yuanshanzi"
+  },
+  {
+   "name": "酢酱草红",
+   "hex": "#C5708B",
+   "pinyin": "cujiangcaohong"
+  },
+  {
+   "name": "酪黄",
+   "hex": "#F6DEAD",
+   "pinyin": "laohuang"
+  },
+  {
+   "name": "酱棕",
+   "hex": "#5A1F1B",
+   "pinyin": "jiangzong"
+  },
+  {
+   "name": "酱紫",
+   "hex": "#4D1018",
+   "pinyin": "jiangzi"
+  },
+  {
+   "name": "醉瓜肉",
+   "hex": "#DB8540",
+   "pinyin": "zuiguarou"
+  },
+  {
+   "name": "釉蓝",
+   "hex": "#1781B5",
+   "pinyin": "youlan"
+  },
+  {
+   "name": "野菊紫",
+   "hex": "#525288",
+   "pinyin": "yejuzi"
+  },
+  {
+   "name": "野葡萄紫",
+   "hex": "#302F4B",
+   "pinyin": "yeputaozi"
+  },
+  {
+   "name": "野蔷薇红",
+   "hex": "#FB9968",
+   "pinyin": "yeqiangweihong"
+  },
+  {
+   "name": "金叶黄",
+   "hex": "#FFA60F",
+   "pinyin": "jinyehuang"
+  },
+  {
+   "name": "金瓜黄",
+   "hex": "#FCD217",
+   "pinyin": "jinguahuang"
+  },
+  {
+   "name": "金盏黄",
+   "hex": "#FCC307",
+   "pinyin": "jinzhanhuang"
+  },
+  {
+   "name": "金莲花橙",
+   "hex": "#F86B1D",
+   "pinyin": "jinlianhuacheng"
+  },
+  {
+   "name": "金莺黄",
+   "hex": "#F4A83A",
+   "pinyin": "jinyinghuang"
+  },
+  {
+   "name": "金驼",
+   "hex": "#E46828",
+   "pinyin": "jintuo"
+  },
+  {
+   "name": "金鱼紫",
+   "hex": "#500A16",
+   "pinyin": "jinyuzi"
+  },
+  {
+   "name": "金黄",
+   "hex": "#F26B1F",
+   "pinyin": "jinhuang"
+  },
+  {
+   "name": "钢蓝",
+   "hex": "#0F1423",
+   "pinyin": "ganglan"
+  },
+  {
+   "name": "钢青",
+   "hex": "#142334",
+   "pinyin": "gangqing"
+  },
+  {
+   "name": "钴蓝",
+   "hex": "#1A94BC",
+   "pinyin": "gulan"
+  },
+  {
+   "name": "铁棕",
+   "hex": "#D85916",
+   "pinyin": "tiezong"
+  },
+  {
+   "name": "铁水红",
+   "hex": "#F5391C",
+   "pinyin": "tieshuihong"
+  },
+  {
+   "name": "铅灰",
+   "hex": "#BBB5AC",
+   "pinyin": "qianhui"
+  },
+  {
+   "name": "铜绿",
+   "hex": "#2BAE85",
+   "pinyin": "tonglv"
+  },
+  {
+   "name": "银朱",
+   "hex": "#F43E06",
+   "pinyin": "yinzhu"
+  },
+  {
+   "name": "银灰",
+   "hex": "#918072",
+   "pinyin": "yinhui"
+  },
+  {
+   "name": "银白",
+   "hex": "#F1F0ED",
+   "pinyin": "yinbai"
+  },
+  {
+   "name": "银鱼白",
+   "hex": "#CDD1D3",
+   "pinyin": "yinyubai"
+  },
+  {
+   "name": "银鼠灰",
+   "hex": "#B5AA90",
+   "pinyin": "yinshuhui"
+  },
+  {
+   "name": "锌灰",
+   "hex": "#7A7374",
+   "pinyin": "xinhui"
+  },
+  {
+   "name": "锦葵红",
+   "hex": "#BF3553",
+   "pinyin": "jinkuihong"
+  },
+  {
+   "name": "镍灰",
+   "hex": "#9FA39A",
+   "pinyin": "niehui"
+  },
+  {
+   "name": "长石灰",
+   "hex": "#363433",
+   "pinyin": "changshihui"
+  },
+  {
+   "name": "闪蓝",
+   "hex": "#7CABB1",
+   "pinyin": "shanlan"
+  },
+  {
+   "name": "陶瓷红",
+   "hex": "#E16723",
+   "pinyin": "taocihong"
+  },
+  {
+   "name": "隐红灰",
+   "hex": "#B598A1",
+   "pinyin": "yinhonghui"
+  },
+  {
+   "name": "雁灰",
+   "hex": "#80766E",
+   "pinyin": "yanhui"
+  },
+  {
+   "name": "雄黄",
+   "hex": "#FF9900",
+   "pinyin": "xionghuang"
+  },
+  {
+   "name": "雅梨黄",
+   "hex": "#FBC82F",
+   "pinyin": "yalihuang"
+  },
+  {
+   "name": "雪白",
+   "hex": "#FFFEF9",
+   "pinyin": "xuebai"
+  },
+  {
+   "name": "霁青",
+   "hex": "#63BBD0",
+   "pinyin": "jiqing"
+  },
+  {
+   "name": "霞光红",
+   "hex": "#EF82A0",
+   "pinyin": "xiaguanghong"
+  },
+  {
+   "name": "青灰",
+   "hex": "#2B333E",
+   "pinyin": "qinghui"
+  },
+  {
+   "name": "青矾绿",
+   "hex": "#2C9678",
+   "pinyin": "qingfanlv"
+  },
+  {
+   "name": "青莲",
+   "hex": "#8B2671",
+   "pinyin": "qinglian"
+  },
+  {
+   "name": "青蛤壳紫",
+   "hex": "#BC84A8",
+   "pinyin": "qinghakezi"
+  },
+  {
+   "name": "靛青",
+   "hex": "#1661AB",
+   "pinyin": "dianqing"
+  },
+  {
+   "name": "颊红",
+   "hex": "#EEAA9C",
+   "pinyin": "jiahong"
+  },
+  {
+   "name": "风帆黄",
+   "hex": "#DC9123",
+   "pinyin": "fengfanhuang"
+  },
+  {
+   "name": "飞泉绿",
+   "hex": "#497568",
+   "pinyin": "feiquanlv"
+  },
+  {
+   "name": "飞燕草蓝",
+   "hex": "#0F59A4",
+   "pinyin": "feiyancaolan"
+  },
+  {
+   "name": "香叶红",
+   "hex": "#F07C82",
+   "pinyin": "xiangyehong"
+  },
+  {
+   "name": "香水玫瑰黄",
+   "hex": "#F7DA94",
+   "pinyin": "xiangshuimeiguihuang"
+  },
+  {
+   "name": "香蕉黄",
+   "hex": "#E4BF11",
+   "pinyin": "xiangjiaohuang"
+  },
+  {
+   "name": "马鞭草紫",
+   "hex": "#EDE3E7",
+   "pinyin": "mabiancaozi"
+  },
+  {
+   "name": "驼色",
+   "hex": "#66462A",
+   "pinyin": "tuose"
+  },
+  {
+   "name": "高粱红",
+   "hex": "#C02C38",
+   "pinyin": "gaolianghong"
+  },
+  {
+   "name": "魏紫",
+   "hex": "#7E1671",
+   "pinyin": "weizi"
+  },
+  {
+   "name": "鱼尾灰",
+   "hex": "#5E616D",
+   "pinyin": "yuweihui"
+  },
+  {
+   "name": "鱼肚白",
+   "hex": "#F7F4ED",
+   "pinyin": "yudubai"
+  },
+  {
+   "name": "鱼鳃红",
+   "hex": "#ED3B2F",
+   "pinyin": "yusaihong"
+  },
+  {
+   "name": "鲑鱼红",
+   "hex": "#F09C5A",
+   "pinyin": "guiyuhong"
+  },
+  {
+   "name": "鲛青",
+   "hex": "#87723E",
+   "pinyin": "jiaoqing"
+  },
+  {
+   "name": "鲜绿",
+   "hex": "#43B244",
+   "pinyin": "xianlv"
+  },
+  {
+   "name": "鲸鱼灰",
+   "hex": "#475164",
+   "pinyin": "jingyuhui"
+  },
+  {
+   "name": "鷃蓝",
+   "hex": "#144A74",
+   "pinyin": "yanlan"
+  },
+  {
+   "name": "鸡蛋黄",
+   "hex": "#FBB612",
+   "pinyin": "jidanhuang"
+  },
+  {
+   "name": "鸢尾蓝",
+   "hex": "#158BB8",
+   "pinyin": "yuanweilan"
+  },
+  {
+   "name": "鸥蓝",
+   "hex": "#C7D2D4",
+   "pinyin": "oulan"
+  },
+  {
+   "name": "鸽蓝",
+   "hex": "#1C2938",
+   "pinyin": "gelan"
+  },
+  {
+   "name": "鹅冠红",
+   "hex": "#D11A2D",
+   "pinyin": "eguanhong"
+  },
+  {
+   "name": "鹅掌黄",
+   "hex": "#FBB929",
+   "pinyin": "ezhanghuang"
+  },
+  {
+   "name": "鹅血石红",
+   "hex": "#AB372F",
+   "pinyin": "exueshihong"
+  },
+  {
+   "name": "鹞冠紫",
+   "hex": "#621D34",
+   "pinyin": "yaoguanzi"
+  },
+  {
+   "name": "鹤灰",
+   "hex": "#4A4035",
+   "pinyin": "hehui"
+  },
+  {
+   "name": "鹤顶红",
+   "hex": "#D42517",
+   "pinyin": "hedinghong"
+  },
+  {
+   "name": "鹦鹉冠黄",
+   "hex": "#F6C430",
+   "pinyin": "yingwuguanhuang"
+  },
+  {
+   "name": "鹦鹉绿",
+   "hex": "#5BAE23",
+   "pinyin": "yingwulv"
+  },
+  {
+   "name": "鹿皮褐",
+   "hex": "#D99156",
+   "pinyin": "lupihe"
+  },
+  {
+   "name": "鹿角棕",
+   "hex": "#E3BD8D",
+   "pinyin": "lujiaozong"
+  },
+  {
+   "name": "麂棕",
+   "hex": "#DE7622",
+   "pinyin": "jizong"
+  },
+  {
+   "name": "麦秆黄",
+   "hex": "#F8DF70",
+   "pinyin": "maiganhuang"
+  },
+  {
+   "name": "麦芽糖黄",
+   "hex": "#F9D27D",
+   "pinyin": "maiyatanghuang"
+  },
+  {
+   "name": "麦苗绿",
+   "hex": "#55BB8A",
+   "pinyin": "maimiaolv"
+  },
+  {
+   "name": "黄昏灰",
+   "hex": "#474B4C",
+   "pinyin": "huanghunhui"
+  },
+  {
+   "name": "黄连黄",
+   "hex": "#FCC515",
+   "pinyin": "huanglianhuang"
+  },
+  {
+   "name": "鼠背灰",
+   "hex": "#73575C",
+   "pinyin": "shubeihui"
+  },
+  {
+   "name": "鼠鼻红",
+   "hex": "#E3B4B8",
+   "pinyin": "shubihong"
+  },
+  {
+   "name": "鼬黄",
+   "hex": "#FCB70A",
+   "pinyin": "youhuang"
+  },
+  {
+   "name": "龙睛鱼紫",
+   "hex": "#4E2A40",
+   "pinyin": "longjingyuzi"
+  },
+  {
+   "name": "龙睛鱼红",
+   "hex": "#EF632B",
+   "pinyin": "longjingyuhong"
+  },
+  {
+   "name": "龙葵紫",
+   "hex": "#322F3B",
+   "pinyin": "longkuizi"
+  },
+  {
+   "name": "龙须红",
+   "hex": "#CC5595",
+   "pinyin": "longxuhong"
+  },
+  {
+   "name": "龟背黄",
+   "hex": "#826B48",
+   "pinyin": "guibeihuang"
+  }
+ ]
+}

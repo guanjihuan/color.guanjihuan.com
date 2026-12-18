@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 站点地图：本站只有一个页面（内容全在页内筛选，不分路由），
+     列出来是为了让搜索引擎知道「就这一页」，省得抓 robots 之外的路径。 -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://color.guanjihuan.com/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>

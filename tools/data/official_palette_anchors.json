@@ -1,0 +1,146 @@
+{
+ "note": "官方锚点：各设计系统 / 主题色板的**独立真值**，用来核对 data.js 里对应的值。取的是每个色阶里最标志性的一档（500 档），加 Flat UI 三套的整条色板——这些值是官方文档里公布过的字面量，不需要联网、不依赖任何第三方库版本，与 build_palettes.py 常量区里的 Paul Tol / Okabe-Ito / IBM / ggplot2 同性质。锚点只抽查「每族一档」：它挡得住「版本选错 / 色阶整体错位 / 抄错一族」这类真出错的场景，又不必把 500 多个值全抄一遍（其余值由 tools/data/theme_palettes_source.json 的锁定快照冻结）。",
+ "sources": {
+  "bs5": "Bootstrap 5.3 颜色（docs: https://getbootstrap.com/docs/5.3/customize/colors/）",
+  "material": "Material Design 2 调色板（material.io）",
+  "tw3": "Tailwind CSS v3 调色板（tailwindcss.com/docs/customizing-colors）",
+  "flatui": "Flat UI Colors（flatuicolors.com）",
+  "locuszoom": "locuszoom 官方配色（locuszoom.org）",
+  "uchicago": "uchicago 9 色（ggthemes 的 uchicago 调色板）",
+  "cosmic": "Paul Tol 的 hallmarks「cosmic」10 色"
+ },
+ "anchors": {
+  "bs5": {
+   "blue": "#0D6EFD",
+   "indigo": "#6610F2",
+   "purple": "#6F42C1",
+   "pink": "#D63384",
+   "red": "#DC3545",
+   "orange": "#FD7E14",
+   "yellow": "#FFC107",
+   "green": "#198754",
+   "teal": "#20C997",
+   "cyan": "#0DCAF0",
+   "gray": "#ADB5BD"
+  },
+  "material": {
+   "red": "#F44336",
+   "pink": "#E91E63",
+   "purple": "#9C27B0",
+   "indigo": "#3F51B5",
+   "blue": "#2196F3",
+   "cyan": "#00BCD4",
+   "teal": "#009688",
+   "green": "#4CAF50",
+   "lime": "#CDDC39",
+   "yellow": "#FFEB3B",
+   "amber": "#FFC107",
+   "orange": "#FF9800",
+   "brown": "#795548",
+   "grey": "#9E9E9E"
+  },
+  "tw3": {
+   "slate": "#64748B",
+   "gray": "#6B7280",
+   "zinc": "#71717A",
+   "neutral": "#737373",
+   "stone": "#78716C",
+   "red": "#EF4444",
+   "orange": "#F97316",
+   "amber": "#F59E0B",
+   "yellow": "#EAB308",
+   "lime": "#84CC16",
+   "green": "#22C55E",
+   "emerald": "#10B981",
+   "teal": "#14B8A6",
+   "cyan": "#06B6D4",
+   "sky": "#0EA5E9",
+   "blue": "#3B82F6",
+   "indigo": "#6366F1",
+   "violet": "#8B5CF6",
+   "purple": "#A855F7",
+   "fuchsia": "#D946EF",
+   "pink": "#EC4899",
+   "rose": "#F43F5E"
+  },
+  "flatui": {
+   "default": [
+    "#C0392B",
+    "#D35400",
+    "#F39C12",
+    "#27AE60",
+    "#16A085",
+    "#2980B9",
+    "#8E44AD",
+    "#2C3E50",
+    "#7F8C8D",
+    "#BDC3C7"
+   ],
+   "flattastic": [
+    "#DA4453",
+    "#E95546",
+    "#F6BA59",
+    "#8BC163",
+    "#34BC9D",
+    "#3BB0D6",
+    "#4B8AD6",
+    "#977BD5",
+    "#D870A9",
+    "#E6E9ED",
+    "#AAB2BC",
+    "#434A53"
+   ],
+   "aussie": [
+    "#F9CA24",
+    "#F0932B",
+    "#EB4D4B",
+    "#6AB04C",
+    "#C7ECEE",
+    "#22A6B3",
+    "#BE2EDD",
+    "#4834D4",
+    "#130F40",
+    "#535C68"
+   ]
+  }
+ },
+ "fun": {
+  "locuszoom": {
+   "0.8to1.0": "#D43F3A",
+   "0.6to0.8": "#EEA236",
+   "0.4to0.6": "#5CB85C",
+   "0.2to0.4": "#46B8DA",
+   "0.0to0.2": "#357EBD",
+   "LDRefVar": "#9632B8",
+   "nodata": "#B8B8B8"
+  },
+  "uchicago": {
+   "Maroon": "#800000",
+   "DarkGray": "#767676",
+   "Yellow": "#FFA319",
+   "LightGreen": "#8A9045",
+   "Blue": "#155F83",
+   "Orange": "#C16622",
+   "Red": "#8F3931",
+   "DarkGreen": "#58593F",
+   "Violet": "#350E20"
+  },
+  "cosmic": {
+   "Invasion and Metastasis": "#2E2A2B",
+   "Escaping Immune Response to Cancer": "#CF4E9C",
+   "Change of Cellular Energetics": "#8C57A2",
+   "Cell Replicative Immortality": "#358DB9",
+   "Suppression of Growth": "#82581F",
+   "Genome Instability and Mutations": "#2F509E",
+   "Angiogenesis": "#E5614C",
+   "Escaping Programmed Cell Death": "#97A1A7",
+   "Proliferative Signaling": "#3DA873",
+   "Tumour Promoting Inflammation": "#DC9445"
+  }
+ },
+ "steps": {
+  "bs5": "第 5 项（索引 4）= 500 档。注意 Bootstrap 的 gray 与别族错开一档：gray-500 是 #ADB5BD，#6C757D 是 gray-600",
+  "material": "第 6 项（索引 5）= 500 档（Material 每族 10 档：50/100/…/900）",
+  "tw3": "第 6 项（索引 5）= 500 档（Tailwind 每族 11 档：50/100/…/900/950）"
+ }
+}

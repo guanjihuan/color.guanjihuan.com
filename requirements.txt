@@ -1,0 +1,89 @@
+# 工具链的 Python 依赖（本站本体零依赖——纯静态文件，浏览器直接打开即可）
+#
+# 必装：
+#   playwright     端到端冒烟测试用（还要 `playwright install chromium`）
+#   pypinyin       tools/check_taxonomy.py 的拼音核对用
+#                  （缺了**不报错**，只是那一段被静默跳过——526 条传统色的
+#                    拼音对不对就没人守了。CI 里单独装了它，这里必须跟上，
+#                    否则「本地按 README 装依赖」与 CI 跑的不是同一套检查）
+#   pillow         tools/build_icons.py 的图标位图读写用
+#                  （matplotlib 会顺带装上它，但那是**传递依赖**——上游哪天
+#                    换了依赖树就断了；这里显式写出来，图标检查才不会
+#                    在某台机器上因为「恰好装上了」而时灵时不灵）
+#   scipy          同一支脚本填图标镂空用（binary_fill_holes）
+#                  （同样靠 matplotlib 顺带装上——同样是传递依赖，同样写出来）
+#
+# 按需装（重建数据时才需要，缺哪个就跳过哪一段，不会臆造色值）：
+#   matplotlib    ColorBrewer / matplotlib 内置 colormap 的采样
+#   numpy         同上
+#   seaborn       seaborn 系列色板
+#   palettable    Tableau / CARTO 色板 + **cmocean 色阶的数据源**
+#                  （cmocean 的 18 条色阶取自 palettable 内置的 .cm 快照，
+#                   不是 cmocean 包本身；换 palettable 版本会改这 18 条的值）
+#   ggsci         期刊（NPG / AAAS / NEJM / Lancet）与生信色板
+#   cmcrameri     Crameri 科学色图
+#   plotly        Plotly 分类色与扩展色阶
+#   colour-science 色觉模拟核对（tools/check_vision.py 与 colour-science 逐色比对）
+#
+# ⚠ 包名是 **colour-science**，不是 `colour`：
+#    PyPI 上的 `colour` 是 2014 年的同名占位包（最高 0.1.5，内容是另一个
+#    无关的 "Color Library"），装上它 `import colour` 能过，但
+#    colour.matrix_cvd_Machado2009 之类一概没有——tools/check_vision.py
+#    会直接 AttributeError 崩掉。真正的库叫 colour-science（提供 colour 模块）。
+#    写 `colour>=0.4` 连装都装不上（colour 最高 0.1.5，解析失败）。
+#
+# 完整重建：
+#   pip install -r requirements.txt
+#   python tools/build_palettes.py            # 标准色板库
+#   python tools/build_palettes.py --cmaps    # Crameri / cmocean / Plotly 扩展色阶
+#   python tools/build_palettes.py --cmap-types
+#   python tools/build_data.py --sample-cmaps # matplotlib 侧色阶重采
+#
+# 版本：下面「重建数据」那一组已锁到**当前 data.js 实际采样的版本**
+# （逐条复核过：锁定版本重采出的色值与站内数据完全一致，含 cmocean 18 条与
+#  matplotlib 3.11 改过定义的 berlin / vanimo）。换版本前先跑
+# `python tools/build_palettes.py --check` 与 `python tools/check_vision.py`，
+# 不要只看「脚本跑完了」——色阶采样随库版本变化（matplotlib 3.11 就改过
+#  berlin / vanimo 的定义，与 cmcrameri 的同名色阶不同）。
+#
+# ⚠ cmcrameri 必须锁 **2.0.2**，不是 1.8：
+#    站内 63 条 Crameri 色阶实际采样自 2.0.2——
+#    1.8 与站内数据有 26 条色值完全不同（bam 在 1.8 是绿色系、在 2.0.2 是
+#    品红系），另有 3 条（batlowO / delphi / ston）在 1.8 里根本不存在。
+#    照 1.8 装完跑 build_palettes.py --check 会误报「数据与官方源不一致」。
+
+playwright>=1.40
+colour-science>=0.4
+# 拼音核对用（CI 里装的是同一个包；缺了 check_taxonomy.py 会跳过那一段）
+pypinyin>=0.51
+# YAML 语法核对用（tools/check_codegen.py 的「yaml 能被 PyYAML 解析」断言）：
+# 缺了它那条断言会被静默跳过——本地装了这个包、CI 没装，两边跑的
+# 不是同一套检查（和 colour / colour-science 那次漂移同一类问题）。
+pyyaml>=6.0
+# 图标位图读写用（tools/build_icons.py 从 favicon.ico 派生 icons/ 下的 PNG）。
+pillow>=10.0
+# 同一支脚本的 scipy 用法：填图标内部的镂空（binary_fill_holes）。
+# pillow 与 scipy 都可能被 matplotlib 顺带装上——那是**传递依赖**，
+# 上游哪天改了依赖树就断了；这里显式写出来，图标检查才不会
+# 在某台机器上因为「恰好装上了」而时灵时不灵。
+#
+# 缺 scipy 是**硬失败**（与缺 pillow / numpy 一致，见 build_icons.py），
+# 不静默退化成凸包近似——那样画出来的图标与入库的 PNG 对不上，
+# 图标检查会以「像素不符」的红脸出现，而真正的原因是环境缺库。
+scipy>=1.11
+
+# 以下为「重建数据」用，可选。直接决定色值的库精确锁版（锁的是当前 data.js
+# 的采样版本）；numpy 只是 matplotlib 的数值依赖，不单独定义色值，保留兼容范围。
+matplotlib==3.11.0
+numpy>=1.24
+seaborn==0.13.2
+palettable==3.3.3
+# 2.2.1 重采出的 8 组期刊 + 5 组生信色板与 data.js 逐条一致（2026-12-15 核对）
+ggsci==2.2.1
+# 2.0.2 重采出的 63 条 Crameri 色阶与 data.js 逐条一致（1.8 对不上，见上）
+cmcrameri==2.0.2
+plotly==6.7.0
+# MetBrewer 美术馆配色 / khroma 定性色盘 / Kelly·Glasbey·Polychrome
+# 最大可分辨度色盘的数据源（pypalettes 收录了这些 R 包色板的官方取值）。
+# 0.2.2 重采出的 56 套 MetBrewer + 7 套 khroma + 3 套最大可分辨度色板与 data.js 逐条一致。
+pypalettes==0.2.2

@@ -1,0 +1,65 @@
+/* ===== 打印样式：把色板印出来贴在手边 =====
+   打印只留内容（色块 + 名称），去掉导航 / 筛选 / 预览面板等交互件；
+   强制保留色块填色（否则色块印成空白），并让卡片不跨页断开。 */
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  html { scroll-behavior: auto; }
+  /* 语义层在 tokens.css 的 @media print 里已强制切回浅色（深色主题印到白纸上会白字印白纸）；
+     这里只负责纸面本身与打印细节。 */
+  body { background: var(--paper) !important; color: var(--ink) !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* 交互件一律不打印；content-visibility 在打印时浏览器会完整渲染视口外内容，无需干预。
+     注意：toast 只有 id 没有 class（<div id="toast">），写成 .toast 匹配不到。
+     #sideReopen 是 fixed 展开把手，打印时每页都盖一个，必须一并藏掉。 */
+  .topctl, .topbar, .tabsbar, .curSide, #splitter, #sideReopen, .filterbar, .resbar, #ctxMenu, #toast,
+  /* 跳过链接是纯键盘用的，纸上没有意义。 */
+  .skip,
+  #simWrap, #zoomWrap, #impWrap, #pickWrap, .shint, #recentBar, .rlabel, .rlist, .rclear,
+  /* 空态块（#curEmpty）与「清空搜索」按钮印在纸上只是噪声。 */
+  #curEmpty, .empty,
+  /* 规范区的「↑ 回到结果」是纯交互件（纸上没有可回跳的页面）。 */
+  .backlink,
+  /* 三类条目的操作组统一叫 .ops（★ 收藏 / ⧉ 复制），打印时一律藏掉。
+     触屏上 hover:none 会让整组常显，不藏的话单色页上会有 1623 组 ★ / ⧉，
+     色阶页上会有 234 组。 */
+  .pal .ops, .chip .ops, .cmb .ops {
+    display: none !important;
+  }
+  /* 拼音不必给操作组让位：纸上没有 ★ / ⧉，right:54px 留着等于白截断拼音
+     （实测「haitanghong」印成「haitangh…」）。 */
+  .chip .box .py { right: 6px; }
+  /* .wrap 的横向留白不叠加到 @page 的 12mm 上，否则纸面边距大一圈，色卡多占一页。 */
+  .wrap { padding-left: 0 !important; padding-right: 0 !important; }
+  /* <main> 的下留白（--sp-64）在纸上是一张空白页：页脚被顶到下一页，
+     那一页只有 4 行小字（实测 A4 横向多色组合页共 19 页，第 19 页 92% 是空的）。
+     @page 的 12mm 已给边距，纸面不需要这截留白。 */
+  main { padding-bottom: 0 !important; }
+  /* 双栏改单栏，铺满纸张 */
+  .appLayout { display: block !important; }
+  .appMain { width: 100% !important; max-width: none !important; }
+  /* 不跨页断开 */
+  .pal, .rule, .cmb, .box, .chip { break-inside: avoid; page-break-inside: avoid; }
+  h1, h2, h3, .subhead { break-after: avoid; page-break-after: avoid; }
+  a { color: inherit; text-decoration: none; }
+  /* 页脚在屏幕上隐藏，打印时必须回来：纸面色卡要能溯源。
+     这里抵消 pages.css 的 display:none，并把排版样式一并接管过来。
+     外链在链接文字后面补出 URL，站内锚点不补。 */
+  footer {
+    display: block;
+    border-top: 1px solid var(--line);
+    padding: var(--sp-14) var(--sp-20) 0;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    text-align: center;
+  }
+  footer p { margin: var(--sp-3) 0; }
+  footer a { color: var(--accent); text-decoration: none; }
+  /* 页脚里的代码名（XKCD_COLORS）：不缩到与正文同号，浏览器默认等宽字号偏大 */
+  footer code { font-family: var(--font-mono); font-size: var(--fs-xs); }
+  footer a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: var(--fs-xs);
+    word-break: break-all;
+  }
+}
+

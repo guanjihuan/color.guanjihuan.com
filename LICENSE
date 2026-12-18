@@ -1,0 +1,39 @@
+MIT License
+
+Copyright (c) 2026 guanjihuan
+
+本仓库（GUAN 学术配色指南）的**全部内容**——页面代码、样式、数据文件
+`data.js`（颜色与色板数据）、`tools/` 下的构建与核对脚本——均按下面的 MIT
+许可证发布。
+
+**关于色值数据**：`data.js` 里的色值来自可离线复核的第三方来源
+（中国色 zhongguose.com、Matplotlib 官方命名色、ggsci、ColorBrewer、Paul Tol、
+seaborn、Tableau、CARTO、Plotly、cmcrameri、cmocean 等），
+逐条来源见 README 的「数据来源与核对」一节。
+这些上游数据各自的许可证**继续有效**：MIT 与它们（MIT / BSD / PSF 系）兼容，
+把本仓库的色值用于论文、图表或再分发时，请一并保留上游出处。
+本站对该数据的贡献仅限于**整理、命名、加用途说明与抽样成色板**，不改色值。
+
+**关于商标与机构名**：色板名中出现的期刊（Nature / Science / NEJM / Lancet）、
+公司与平台名（Tableau / CARTO / Plotly / GitHub / IBM 等）仅用于**标明该配色的来源**，
+不代表任何机构对本仓库的认可或背书。
+
+--------------------------------------------------------------------------
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
